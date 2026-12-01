@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "updated": "2026-12-01",
+  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply to devices no other rule of the same vendor matched. 'optional' means listed but not pre-selected.",
+  "packages": [
+    {
+      "id": "vcredist-x64",
+      "name": "Microsoft Visual C++ Redistributable (x64)",
+      "category": "runtimes",
+      "description": "Runtime most vendor apps need. Safe to install on every PC.",
+      "winget": "Microsoft.VCRedist.2015+.x64",
+      "detectName": "Microsoft Visual C++ 2015-"
+    },
+    {
+      "id": "dotnet-desktop-10",
+      "name": ".NET 10 Desktop Runtime",
+      "category": "runtimes",
+      "description": "Required by Dell Command Update 5.7.1 and later.",
+      "winget": "Microsoft.DotNet.DesktopRuntime.10",
+      "detectName": "Microsoft Windows Desktop Runtime - 10."
+    },
+
+    {
+      "id": "dell-command-update",
+      "name": "Dell Command | Update",
+      "category": "oem",
+      "description": "Dell's official tool for BIOS, firmware and driver updates.",
+      "winget": "Dell.CommandUpdate",
+      "detectName": "Dell Command | Update"
+    },
+    {
+      "id": "lenovo-system-update",
+      "name": "Lenovo System Update",
+      "category": "oem",
+      "description": "Lenovo's tool for BIOS and driver updates (ThinkPad / ThinkCentre / ThinkBook).",
+      "winget": "Lenovo.SystemUpdate",
+      "detectName": "Lenovo System Update"
+    },
+    {
+      "id": "hp-image-assistant",
+      "name": "HP Image Assistant",
+      "category": "oem",
+      "description": "HP's driver and BIOS tool for business PCs (EliteBook, ProBook, ZBook, Elite/Pro desktops).",
+      "winget": "HP.ImageAssistant",
+      "detectName": "HP Image Assistant"
+    },
+    {
+      "id": "asus-armoury-crate",
+      "name": "ASUS Armoury Crate",
+      "category": "oem",
+      "description": "ASUS / ROG motherboard RGB, fans and driver updates. Opens the ASUS download page.",
+      "page": "https://www.asus.com/us/supportonly/Armoury%20Crate/HelpDesk_Download/",
+      "detectName": "Armoury Crate"
+    },
+    {
+      "id": "msi-center",
+      "name": "MSI Center",
+      "category": "oem",
+      "description": "MSI motherboard / laptop control app. Opens the MSI page.",
+      "page": "https://www.msi.com/Landing/MSI-Center",
+      "detectName": "MSI Center"
+    },
+    {
+      "id": "gigabyte-control-center",
+      "name": "GIGABYTE Control Center",
+      "category": "oem",
+      "description": "GIGABYTE / AORUS motherboard RGB, fans and updates. Opens the GIGABYTE page.",
+      "page": "https://www.gigabyte.com/WebPage/942/global/",
+      "detectName": "GIGABYTE Control Center"
+    },
+
+    {
+      "id": "nvidia-app",
+      "name": "NVIDIA App (GeForce drivers)",
+      "category": "graphics",
+      "description": "Official NVIDIA driver + control app. Installer opens its own window; it updates itself after install.",
+      "url": "https://us.download.nvidia.com/nvapp/client/11.0.6.383/NVIDIA_app_v11.0.6.383.exe",
+      "publisher": "NVIDIA",
+      "page": "https://www.nvidia.com/en-us/software/nvidia-app/",
+      "detectName": "NVIDIA app"
+    },
+    {
+      "id": "amd-auto-detect",
+      "name": "AMD Software: Adrenalin + chipset drivers",
+      "category": "graphics",
+      "description": "AMD blocks direct downloads, so this opens AMD's page with the Auto-Detect and Install tool (Radeon graphics + Ryzen chipset).",
+      "page": "https://amd.com/drivers",
+      "detectName": "AMD Software"
+    },
+    {
+      "id": "intel-dsa",
+      "name": "Intel Driver & Support Assistant",
+      "category": "graphics",
+      "description": "Keeps Intel graphics, Wi-Fi, Bluetooth and chipset drivers current.",
+      "winget": "Intel.IntelDriverAndSupportAssistant",
+      "detectName": "Driver & Support Assistant"
+    },
+    {
+      "id": "amd-ryzen-master",
+      "name": "AMD Ryzen Master",
+      "category": "chipset",
+      "description": "CPU monitoring / tuning for Ryzen desktops. Opens AMD's page.",
+      "page": "https://www.amd.com/en/products/software/ryzen-master.html",
+      "detectName": "AMD Ryzen Master"
+    },
+
+    {
+      "id": "logitech-ghub",
+      "name": "Logitech G HUB",
+      "category": "peripherals",
+      "description": "For Logitech G gaming mice, keyboards, headsets, wheels and Blue microphones.",
+      "winget": "Logitech.GHUB",
+      "detectName": "Logitech G HUB"
+    },
+    {
+      "id": "logitech-optionsplus",
+      "name": "Logi Options+",
+      "category": "peripherals",
+      "description": "For Logitech MX / office mice and keyboards (Bolt / Unifying receivers).",
+      "winget": "Logitech.OptionsPlus",
+      "detectName": "Logi Options+"
+    },
+    {
+      "id": "razer-synapse",
+      "name": "Razer Synapse 4",
+      "category": "peripherals",
+      "description": "For Razer mice, keyboards, headsets and Razer laptops.",
+      "winget": "RazerInc.RazerInstaller.Synapse4",
+      "detectName": "Razer Synapse"
+    },
+    {
+      "id": "corsair-icue",
+      "name": "Corsair iCUE 5",
+      "category": "peripherals",
+      "description": "For Corsair peripherals, coolers, fans and RGB.",
+      "winget": "Corsair.iCUE.5",
+      "detectName": "iCUE"
+    },
+    {
+      "id": "steelseries-gg",
+      "name": "SteelSeries GG",
+      "category": "peripherals",
+      "description": "For SteelSeries mice, keyboards and Arctis headsets (includes Sonar).",
+      "winget": "SteelSeries.GG",
+      "detectName": "SteelSeries GG"
+    },
+    {
+      "id": "nzxt-cam",
+      "name": "NZXT CAM",
+      "category": "peripherals",
+      "description": "For NZXT Kraken coolers, fans, RGB controllers and peripherals.",
+      "winget": "NZXT.CAM",
+      "detectName": "NZXT CAM"
+    },
+    {
+      "id": "hyperx-ngenuity",
+      "name": "HyperX NGENUITY",
+      "category": "peripherals",
+      "description": "For HyperX headsets, mice, keyboards and QuadCast mics. Opens the HyperX page (current version is not in winget).",
+      "page": "https://hyperx.com/pages/ngenuity",
+      "detectName": "NGENUITY"
+    },
+    {
+      "id": "roccat-swarm",
+      "name": "ROCCAT Swarm",
+      "category": "peripherals",
+      "description": "For ROCCAT mice and keyboards.",
+      "winget": "TurtleBeach.ROCCATSwarm",
+      "detectName": "ROCCAT Swarm"
+    },
+    {
+      "id": "turtlebeach-audiohub",
+      "name": "Turtle Beach Audio Hub",
+      "category": "peripherals",
+      "description": "For older Turtle Beach headsets. Newer models use Swarm II.",
+      "winget": "TurtleBeach.AudioHub",
+      "detectName": "Audio Hub"
+    },
+    {
+      "id": "elgato-streamdeck",
+      "name": "Elgato Stream Deck",
+      "category": "peripherals",
+      "description": "For Elgato Stream Deck controllers.",
+      "winget": "Elgato.StreamDeck",
+      "detectName": "Stream Deck"
+    },
+
+    {
+      "id": "google-chrome",
+      "name": "Google Chrome",
+      "category": "apps",
+      "winget": "Google.Chrome",
+      "detectName": "Google Chrome"
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "category": "apps",
+      "winget": "Valve.Steam",
+      "detectName": "Steam"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "apps",
+      "winget": "Discord.Discord",
+      "detectName": "Discord"
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram Desktop",
+      "category": "apps",
+      "winget": "Telegram.TelegramDesktop",
+      "detectName": "Telegram Desktop"
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "category": "apps",
+      "winget": "OBSProject.OBSStudio",
+      "detectName": "OBS Studio"
+    },
+    {
+      "id": "notepadpp",
+      "name": "Notepad++",
+      "category": "apps",
+      "winget": "Notepad++.Notepad++",
+      "detectName": "Notepad++"
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "category": "apps",
+      "winget": "Anthropic.Claude",
+      "detectName": "Claude"
+    }
+  ],
+
+  "rules": [
+    { "package": "vcredist-x64", "match": "always", "reason": "Needed by most vendor apps" },
+
+    { "package": "dell-command-update", "match": "system", "vendorRegex": "^Dell", "reason": "Dell PC: {name}" },
+    { "package": "dotnet-desktop-10", "match": "system", "vendorRegex": "^Dell", "reason": "Needed by Dell Command | Update" },
+    { "package": "lenovo-system-update", "match": "system", "vendorRegex": "^LENOVO", "nameRegex": "Think", "reason": "Lenovo business PC: {name}" },
+    { "package": "lenovo-system-update", "match": "system", "vendorRegex": "^LENOVO", "optional": true, "reason": "Lenovo PC: {name} (consumer models usually use Lenovo Vantage)" },
+    { "package": "hp-image-assistant", "match": "system", "vendorRegex": "^(HP|Hewlett)", "nameRegex": "EliteBook|ProBook|ZBook|Elite|ProDesk|ProOne|Z[0-9]|Engage", "reason": "HP business PC: {name}" },
+    { "package": "hp-image-assistant", "match": "system", "vendorRegex": "^(HP|Hewlett)", "optional": true, "reason": "HP PC: {name} (HP Image Assistant supports business models only)" },
+    { "package": "asus-armoury-crate", "match": "board", "vendorRegex": "ASUS", "optional": true, "reason": "ASUS board: {name}" },
+    { "package": "msi-center", "match": "board", "vendorRegex": "Micro-Star|MSI", "optional": true, "reason": "MSI board: {name}" },
+    { "package": "gigabyte-control-center", "match": "board", "vendorRegex": "Gigabyte", "optional": true, "reason": "GIGABYTE board: {name}" },
+
+    { "package": "nvidia-app", "match": "gpu", "pciVendor": "10DE", "reason": "NVIDIA GPU: {name}" },
+    { "package": "amd-auto-detect", "match": "gpu", "pciVendor": "1002", "reason": "AMD GPU: {name}" },
+    { "package": "amd-auto-detect", "match": "cpu", "vendorRegex": "AuthenticAMD", "formFactor": "desktop", "reason": "AMD CPU (chipset driver): {name}" },
+    { "package": "intel-dsa", "match": "gpu", "pciVendor": "8086", "reason": "Intel graphics: {name}" },
+    { "package": "intel-dsa", "match": "cpu", "vendorRegex": "GenuineIntel", "reason": "Intel CPU: {name}" },
+    { "package": "amd-ryzen-master", "match": "cpu", "vendorRegex": "AuthenticAMD", "nameRegex": "Ryzen", "formFactor": "desktop", "optional": true, "reason": "Ryzen desktop CPU: {name}" },
+
+    { "package": "logitech-ghub", "match": "usb", "vid": "046D", "nameRegex": "\\bG ?[0-9]{3}\\b|\\bG PRO\\b|PRO X|PRO Wireless|LIGHTSPEED|Gaming|ASTRO|Yeti|Litra|Logitech G\\b", "reason": "Logitech G device: {name}" },
+    { "package": "logitech-ghub", "match": "usb", "vid": "046D", "pids": ["C539", "C53A", "C53F", "C545", "C547"], "reason": "Logitech LIGHTSPEED receiver: {name}" },
+    { "package": "logitech-ghub", "match": "usb", "vid": "B58E", "optional": true, "reason": "Blue microphone (G HUB has Blue VO!CE): {name}" },
+    { "package": "logitech-optionsplus", "match": "usb", "vid": "046D", "pids": ["C52B", "C532", "C548"], "reason": "Logitech Bolt/Unifying receiver: {name}" },
+    { "package": "logitech-optionsplus", "match": "usb", "vid": "046D", "nameRegex": "\\bMX\\b|MX |ERGO|Lift|Signature|POP|Pebble|Craft|Wave Keys|\\bK[0-9]{3}\\b|\\bM[0-9]{3}\\b", "reason": "Logitech office device: {name}" },
+    { "package": "logitech-optionsplus", "match": "usb", "vid": "046D", "classes": ["HIDClass", "Mouse", "Keyboard"], "fallback": true, "optional": true, "reason": "Logitech device: {name}" },
+
+    { "package": "razer-synapse", "match": "usb", "vid": "1532", "reason": "Razer device: {name}" },
+    { "package": "corsair-icue", "match": "usb", "vid": "1B1C", "reason": "Corsair device: {name}" },
+    { "package": "steelseries-gg", "match": "usb", "vid": "1038", "reason": "SteelSeries device: {name}" },
+    { "package": "nzxt-cam", "match": "usb", "vid": "1E71", "reason": "NZXT device: {name}" },
+    { "package": "hyperx-ngenuity", "match": "usb", "vid": "0951", "classes": ["HIDClass", "Mouse", "Keyboard", "MEDIA", "AudioEndpoint"], "reason": "HyperX device: {name}" },
+    { "package": "hyperx-ngenuity", "match": "usb", "vid": "03F0", "nameRegex": "HyperX", "reason": "HyperX device: {name}" },
+    { "package": "roccat-swarm", "match": "usb", "vid": "1E7D", "reason": "ROCCAT device: {name}" },
+    { "package": "turtlebeach-audiohub", "match": "usb", "vid": "10F5", "optional": true, "reason": "Turtle Beach device: {name}" },
+    { "package": "elgato-streamdeck", "match": "usb", "vid": "0FD9", "nameRegex": "Stream ?Deck", "reason": "Elgato Stream Deck: {name}" },
+
+    { "package": "google-chrome", "match": "always", "optional": true, "reason": "Popular app" },
+    { "package": "steam", "match": "always", "optional": true, "reason": "Popular app" },
+    { "package": "discord", "match": "always", "optional": true, "reason": "Popular app" },
+    { "package": "telegram", "match": "always", "optional": true, "reason": "Popular app" },
+    { "package": "obs-studio", "match": "always", "optional": true, "reason": "Popular app" },
+    { "package": "notepadpp", "match": "always", "optional": true, "reason": "Popular app" },
+    { "package": "claude", "match": "always", "optional": true, "reason": "Popular app" }
+  ]
+}

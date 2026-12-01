@@ -1,0 +1,141 @@
+using System.Collections.Generic;
+using System.Runtime.Serialization;
+
+namespace Unboxed
+{
+    // ---------- Catalog (catalog/catalog.json) ----------
+
+    [DataContract]
+    public class Catalog
+    {
+        [DataMember(Name = "version")] public int Version { get; set; }
+        [DataMember(Name = "updated")] public string Updated { get; set; }
+        [DataMember(Name = "packages")] public List<CatalogPackage> Packages { get; set; }
+        [DataMember(Name = "rules")] public List<CatalogRule> Rules { get; set; }
+    }
+
+    [DataContract]
+    public class CatalogPackage
+    {
+        [DataMember(Name = "id")] public string Id { get; set; }
+        [DataMember(Name = "name")] public string Name { get; set; }
+        [DataMember(Name = "category")] public string Category { get; set; }
+        [DataMember(Name = "description")] public string Description { get; set; }
+
+        /// <summary>winget package id (preferred install method).</summary>
+        [DataMember(Name = "winget")] public string Winget { get; set; }
+        /// <summary>winget source, "winget" (default) or "msstore".</summary>
+        [DataMember(Name = "wingetSource")] public string WingetSource { get; set; }
+
+        /// <summary>Direct https download of an installer (second choice).</summary>
+        [DataMember(Name = "url")] public string Url { get; set; }
+        /// <summary>Silent switches for the direct download. Empty = run the installer with its own window.</summary>
+        [DataMember(Name = "silentArgs")] public string SilentArgs { get; set; }
+        /// <summary>Text that must appear in the installer's code-signing certificate subject.</summary>
+        [DataMember(Name = "publisher")] public string Publisher { get; set; }
+
+        /// <summary>Vendor web page, opened in the browser when nothing else works (last choice).</summary>
+        [DataMember(Name = "page")] public string Page { get; set; }
+
+        /// <summary>Substring of the DisplayName in Programs and Features, used to tell if it is installed.</summary>
+        [DataMember(Name = "detectName")] public string DetectName { get; set; }
+
+        public string SourceLabel
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Winget)) return "winget";
+                if (!string.IsNullOrEmpty(Url)) return string.IsNullOrEmpty(SilentArgs) ? "Download (opens installer)" : "Download";
+                if (!string.IsNullOrEmpty(Page)) return "Vendor web page";
+                return "?";
+            }
+        }
+
+        /// <summary>True when the install can run with nobody at the keyboard.</summary>
+        public bool CanRunUnattended
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Winget)) return true;
+                if (!string.IsNullOrEmpty(Url) && !string.IsNullOrEmpty(SilentArgs)) return true;
+                return false;
+            }
+        }
+    }
+
+    [DataContract]
+    public class CatalogRule
+    {
+        [DataMember(Name = "package")] public string Package { get; set; }
+        /// <summary>usb, gpu, cpu, board, system, always</summary>
+        [DataMember(Name = "match")] public string Match { get; set; }
+        [DataMember(Name = "vid")] public string Vid { get; set; }
+        [DataMember(Name = "pids")] public List<string> Pids { get; set; }
+        [DataMember(Name = "nameRegex")] public string NameRegex { get; set; }
+        [DataMember(Name = "classes")] public List<string> Classes { get; set; }
+        [DataMember(Name = "pciVendor")] public string PciVendor { get; set; }
+        [DataMember(Name = "vendorRegex")] public string VendorRegex { get; set; }
+        /// <summary>"laptop" or "desktop" - empty means both.</summary>
+        [DataMember(Name = "formFactor")] public string FormFactor { get; set; }
+        [DataMember(Name = "fallback")] public bool Fallback { get; set; }
+        [DataMember(Name = "optional")] public bool Optional { get; set; }
+        [DataMember(Name = "reason")] public string Reason { get; set; }
+    }
+
+    // ---------- What the scanner found ----------
+
+    public class PeripheralDevice
+    {
+        public string Vid;
+        public string Pid;
+        public string Name;
+        public string Connection; // USB or Bluetooth
+        public HashSet<string> Classes = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        public string Key { get { return Vid + ":" + Pid; } }
+        public override string ToString() { return Name + " [" + Connection + " " + Key + "]"; }
+    }
+
+    public class GpuInfo
+    {
+        public string Name;
+        public string PciVendor;
+        public string DriverVersion;
+    }
+
+    public class ProblemDevice
+    {
+        public string Name;
+        public string InstanceId;
+        public string Class;
+        public int ErrorCode;
+    }
+
+    public class SystemProfile
+    {
+        public string Manufacturer = "";
+        public string Model = "";
+        public string BoardManufacturer = "";
+        public string BoardProduct = "";
+        public string CpuName = "";
+        public string CpuVendor = "";
+        public string OsCaption = "";
+        public string OsBuild = "";
+        public bool IsLaptop;
+        public List<GpuInfo> Gpus = new List<GpuInfo>();
+        public List<PeripheralDevice> Peripherals = new List<PeripheralDevice>();
+        public List<ProblemDevice> Problems = new List<ProblemDevice>();
+    }
+
+    // ---------- The install plan shown to the user ----------
+
+    public class PlanItem
+    {
+        public CatalogPackage Package;
+        public List<string> Reasons = new List<string>();
+        public bool Recommended;
+        public bool IsInstalled;
+        public string Status = "";
+
+        public string ReasonText { get { return string.Join("; ", Reasons); } }
+    }
+}

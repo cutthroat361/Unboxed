@@ -1,0 +1,89 @@
+# Unboxed
+
+From out of the box to fully working: one exe that looks at what is inside and plugged into a Windows PC and installs the matching drivers and vendor software.
+
+- Logitech G mouse plugged in -> **Logitech G HUB**
+- Razer headset -> **Razer Synapse 4**
+- Corsair / SteelSeries / NZXT / HyperX / ROCCAT / Elgato -> their app
+- NVIDIA GPU -> **NVIDIA App**, AMD GPU -> **AMD Adrenalin**, Intel -> **Intel Driver & Support Assistant**
+- Dell / Lenovo / HP laptop -> the maker's driver + BIOS tool
+- Every missing or outdated driver Windows Update has -> installed
+
+Works on existing PCs (update mode) and on fresh Windows installs. Needs internet.
+
+## Use it
+
+1. Download `Unboxed.exe` from [Releases](../../releases).
+2. Run it and accept the admin prompt. Windows may show "Windows protected your PC" because the exe is not code-signed yet: click **More info -> Run anyway**.
+3. It scans the PC (about 10-20 seconds) and shows a list. Recommended items are ticked.
+4. Press **Install selected**.
+
+Requires Windows 10 1903 or later / Windows 11. Nothing else, .NET Framework 4.8 is built into Windows.
+
+### Command line (RMM, scripts)
+
+```
+Unboxed.exe /scan     list hardware and what would be installed, change nothing
+Unboxed.exe /auto     install everything recommended without asking
+    /apps        also install the popular apps
+    /nowu        skip Windows Update drivers
+    /norestore   no restore point
+    /backup      export current drivers first (pnputil)
+```
+
+Exit code: `0` all done, `1` something was not done, `2` error.
+In `/auto`, items that need a person (vendor web pages, installers with their own window) are skipped and listed in the log.
+
+Logs: `%ProgramData%\Unboxed\logs`
+Driver backups: `%ProgramData%\Unboxed\DriverBackup`
+
+## How it works
+
+1. **Scan** (WMI): PC maker and model, laptop or desktop, motherboard, CPU, GPUs (PCI vendor ID), every USB and Bluetooth device (USB vendor ID + product ID + the product name the device reports), and devices with driver errors.
+2. **Match** the scan against `catalog/catalog.json`.
+3. **Install**, in this order: restore point -> Windows Update drivers -> runtimes -> maker tools -> graphics -> chipset -> peripheral apps -> apps.
+   Each package installs with **winget** if possible, then a **direct download** (https only, Authenticode signature and publisher checked), then by opening the **vendor's download page** (for vendors like AMD and ASUS that block direct downloads).
+
+## Adding hardware (no new build needed)
+
+The exe downloads the newest `catalog/catalog.json` from this repo every time it starts (falls back to the copy built into the exe). To support a new brand, add a package and a rule, then push:
+
+```json
+{ "id": "wooting-wootility", "name": "Wootility", "category": "peripherals",
+  "winget": "Vendor.PackageId", "detectName": "Wootility" }
+```
+```json
+{ "package": "wooting-wootility", "match": "usb", "vid": "31E3", "reason": "Wooting keyboard: {name}" }
+```
+
+Rule fields:
+
+| field | used with | meaning |
+|---|---|---|
+| `match` | all | `usb`, `gpu`, `cpu`, `board`, `system`, `always` |
+| `vid`, `pids` | usb | USB vendor ID, optional list of product IDs |
+| `nameRegex` | usb, gpu, cpu, board, system | regex on device / GPU / CPU / board / model name |
+| `classes` | usb | device must have one of these Windows classes (`HIDClass`, `Mouse`, `Keyboard`, `MEDIA`, ...) |
+| `pciVendor` | gpu | `10DE` NVIDIA, `1002` AMD, `8086` Intel |
+| `vendorRegex` | cpu, board, system | regex on the manufacturer |
+| `formFactor` | all | `laptop` or `desktop` |
+| `optional` | all | listed but not ticked |
+| `fallback` | usb | only for devices no other rule of that brand matched |
+
+Find a device's VID/PID: run `Unboxed.exe /scan` and look in the log, or Device Manager -> device -> Details -> Hardware Ids.
+Find a winget ID: `winget search <name>`.
+To test a catalog before pushing, put `catalog.json` next to the exe - a local file wins.
+
+## Build
+
+Push to `main` -> GitHub Actions builds the exe (Artifacts on the run page).
+Push a tag like `v0.1.0` -> the exe is attached to a GitHub Release.
+
+Local build (Windows, .NET SDK 8+): `dotnet build src/Unboxed/Unboxed.csproj -c Release -o out`
+
+## Known limits (v0.1)
+
+- Online only. A fresh install with no working network driver needs the network driver first (USB tether or a driver on a USB stick).
+- winget is needed for most packages. On a fresh install the tool tries to register App Installer; if that fails, update **App Installer** from the Microsoft Store.
+- Per-user apps (Discord, Telegram) install into the account that approved the admin prompt.
+- Not code-signed yet, so SmartScreen warns on first run.
