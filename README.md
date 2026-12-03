@@ -60,12 +60,12 @@ Rule fields:
 
 | field | used with | meaning |
 |---|---|---|
-| `match` | all | `usb`, `gpu`, `cpu`, `board`, `system`, `always` |
+| `match` | all | `usb`, `gpu`, `cpu`, `board`, `system`, `memory`, `always` |
 | `vid`, `pids` | usb | USB vendor ID, optional list of product IDs |
-| `nameRegex` | usb, gpu, cpu, board, system | regex on device / GPU / CPU / board / model name |
+| `nameRegex` | usb, gpu, cpu, board, system, memory | regex on device / GPU / CPU / board / model name / RAM part number |
 | `classes` | usb | device must have one of these Windows classes (`HIDClass`, `Mouse`, `Keyboard`, `MEDIA`, ...) |
 | `pciVendor` | gpu | `10DE` NVIDIA, `1002` AMD, `8086` Intel |
-| `vendorRegex` | cpu, board, system | regex on the manufacturer |
+| `vendorRegex` | cpu, board, system, memory | regex on the manufacturer |
 | `formFactor` | all | `laptop` or `desktop` |
 | `optional` | all | listed but not ticked |
 | `fallback` | usb | only when no specific rule matched any device of that brand |

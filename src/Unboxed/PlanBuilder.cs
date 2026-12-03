@@ -17,7 +17,7 @@ namespace Unboxed
                 case "runtimes": return "Runtimes";
                 case "oem": return "PC / laptop / motherboard maker";
                 case "graphics": return "Graphics and drivers";
-                case "chipset": return "CPU and chipset";
+                case "chipset": return "CPU, chipset and memory";
                 case "peripherals": return "Mice, keyboards, headsets and other devices";
                 case "apps": return "Popular apps (optional)";
                 default: return "Other";
@@ -92,6 +92,14 @@ namespace Unboxed
                 case "cpu":
                     if (Rx(rule.VendorRegex, sys.CpuVendor) && Rx(rule.NameRegex, sys.CpuName))
                         hits.Add(sys.CpuName);
+                    break;
+
+                case "memory":
+                    foreach (var m in sys.Memory)
+                    {
+                        if (!Rx(rule.VendorRegex, m.Manufacturer) || !Rx(rule.NameRegex, m.PartNumber)) continue;
+                        hits.Add(m.PartNumber);
+                    }
                     break;
 
                 case "gpu":

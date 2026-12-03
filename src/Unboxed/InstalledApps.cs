@@ -15,6 +15,7 @@ namespace Unboxed
             Read(RegistryHive.LocalMachine, RegistryView.Registry64, names);
             Read(RegistryHive.LocalMachine, RegistryView.Registry32, names);
             Read(RegistryHive.CurrentUser, RegistryView.Default, names);
+            ReadStoreApps(names);
             return names;
         }
 
@@ -24,6 +25,27 @@ namespace Unboxed
             foreach (var n in displayNames)
                 if (n.IndexOf(detectName, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;
+        }
+
+        // Store / MSIX apps (FURY CTRL, Claude, ...) - the key names are package full names,
+        // e.g. "Publisher.AppName_1.2.3.0_x64__abcdef".
+        private const string StorePackagesKey =
+            @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+
+        private static void ReadStoreApps(List<string> names)
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(StorePackagesKey))
+                {
+                    if (key == null) return;
+                    names.AddRange(key.GetSubKeyNames());
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Could not read installed Store apps: " + ex.Message);
+            }
         }
 
         private static void Read(RegistryHive hive, RegistryView view, List<string> names)

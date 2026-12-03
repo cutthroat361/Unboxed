@@ -67,7 +67,7 @@ namespace Unboxed
     public class CatalogRule
     {
         [DataMember(Name = "package")] public string Package { get; set; }
-        /// <summary>usb, gpu, cpu, board, system, always</summary>
+        /// <summary>usb, gpu, cpu, board, system, memory, always</summary>
         [DataMember(Name = "match")] public string Match { get; set; }
         [DataMember(Name = "vid")] public string Vid { get; set; }
         [DataMember(Name = "pids")] public List<string> Pids { get; set; }
@@ -102,6 +102,12 @@ namespace Unboxed
         public string DriverVersion;
     }
 
+    public class MemoryModule
+    {
+        public string Manufacturer;
+        public string PartNumber;
+    }
+
     public class ProblemDevice
     {
         public string Name;
@@ -122,6 +128,7 @@ namespace Unboxed
         public string OsBuild = "";
         public bool IsLaptop;
         public List<GpuInfo> Gpus = new List<GpuInfo>();
+        public List<MemoryModule> Memory = new List<MemoryModule>();
         public List<PeripheralDevice> Peripherals = new List<PeripheralDevice>();
         public List<ProblemDevice> Problems = new List<ProblemDevice>();
     }

@@ -86,6 +86,13 @@ namespace Unboxed
                 });
             }
 
+            foreach (var mo in Query("SELECT Manufacturer, PartNumber FROM Win32_PhysicalMemory"))
+            {
+                var part = S(mo, "PartNumber");
+                if (part.Length == 0) continue;
+                p.Memory.Add(new MemoryModule { Manufacturer = S(mo, "Manufacturer"), PartNumber = part });
+            }
+
             ScanDevices(p);
             return p;
         }

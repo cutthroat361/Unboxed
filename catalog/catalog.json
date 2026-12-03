@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-12-03",
-  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply when no specific rule matched any device of the same vendor. 'optional' means listed but not pre-selected.",
+  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, memory, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply when no specific rule matched any device of the same vendor. 'optional' means listed but not pre-selected.",
   "packages": [
     {
       "id": "vcredist-x64",
@@ -102,6 +102,17 @@
       "description": "CPU monitoring / tuning for Ryzen desktops. Opens AMD's page.",
       "page": "https://www.amd.com/en/products/software/ryzen-master.html",
       "detectName": "AMD Ryzen Master"
+    },
+
+    {
+      "id": "kingston-fury-ctrl",
+      "name": "Kingston FURY CTRL",
+      "category": "chipset",
+      "description": "RGB lighting for Kingston FURY / HyperX RGB memory. Installed from the Microsoft Store.",
+      "winget": "9NFKC78BRS8W",
+      "wingetSource": "msstore",
+      "page": "https://www.kingston.com/en/gaming/fury-ctrl",
+      "detectName": "FURYCTRL"
     },
 
     {
@@ -255,6 +266,10 @@
     { "package": "intel-dsa", "match": "gpu", "pciVendor": "8086", "reason": "Intel graphics: {name}" },
     { "package": "intel-dsa", "match": "cpu", "vendorRegex": "GenuineIntel", "reason": "Intel CPU: {name}" },
     { "package": "amd-ryzen-master", "match": "cpu", "vendorRegex": "AuthenticAMD", "nameRegex": "Ryzen", "formFactor": "desktop", "optional": true, "reason": "Ryzen desktop CPU: {name}" },
+
+    { "package": "kingston-fury-ctrl", "match": "memory", "nameRegex": "^(KF|HX)\\d+C\\d+[A-Z0-9]*A(K\\d+)?([/-]|$)", "reason": "Kingston FURY RGB memory: {name}" },
+    { "package": "kingston-fury-ctrl", "match": "memory", "nameRegex": "^(KF|HX)\\d", "optional": true, "reason": "Kingston FURY / HyperX memory (RGB models use FURY CTRL): {name}" },
+    { "package": "corsair-icue", "match": "memory", "nameRegex": "^CM[HTWG]", "optional": true, "reason": "Corsair RGB memory: {name}" },
 
     { "package": "logitech-ghub", "match": "usb", "vid": "046D", "nameRegex": "\\bG ?[0-9]{3}\\b|\\bG PRO\\b|PRO X|PRO Wireless|LIGHTSPEED|Gaming|ASTRO|Yeti|Litra|Logitech G\\b", "reason": "Logitech G device: {name}" },
     { "package": "logitech-ghub", "match": "usb", "vid": "046D", "pids": ["C539", "C53A", "C53F", "C545", "C547"], "reason": "Logitech LIGHTSPEED receiver: {name}" },

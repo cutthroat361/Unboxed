@@ -108,6 +108,8 @@ namespace Unboxed
             Log.Info("CPU: " + sys.CpuName + " (" + sys.CpuVendor + ")");
             foreach (var g in sys.Gpus)
                 Log.Info("GPU: " + g.Name + " [PCI " + g.PciVendor + "] driver " + g.DriverVersion);
+            foreach (var m in sys.Memory)
+                Log.Info("RAM: " + m.PartNumber + " (" + m.Manufacturer + ")");
             Log.Info("USB / Bluetooth devices: " + sys.Peripherals.Count);
             foreach (var d in sys.Peripherals)
                 Log.Info("  " + d + (d.Classes.Count > 0 ? " {" + string.Join(",", d.Classes) + "}" : ""));
@@ -129,7 +131,9 @@ namespace Unboxed
             sb.AppendLine("PC: " + (sys.Manufacturer + " " + sys.Model).Trim() + (sys.IsLaptop ? "  (laptop / tablet)" : "  (desktop)") +
                           "     " + sys.OsCaption + " build " + sys.OsBuild);
             sb.AppendLine("CPU: " + sys.CpuName + "     Board: " + (sys.BoardManufacturer + " " + sys.BoardProduct).Trim());
-            sb.AppendLine("GPU: " + (sys.Gpus.Count == 0 ? "none found" : string.Join(";  ", sys.Gpus.Select(g => g.Name))));
+            sb.AppendLine("GPU: " + (sys.Gpus.Count == 0 ? "none found" : string.Join(";  ", sys.Gpus.Select(g => g.Name))) +
+                          (sys.Memory.Count == 0 ? "" : "     RAM: " + sys.Memory.Count + "x " +
+                              string.Join(", ", sys.Memory.Select(m => m.PartNumber).Distinct())));
 
             var named = sys.Peripherals.Where(d => !d.Name.StartsWith("Device ", StringComparison.Ordinal))
                                        .Select(d => d.Name).Distinct().ToList();
