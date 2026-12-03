@@ -31,7 +31,7 @@ namespace Unboxed
 
             if (flags.Contains("auto") || flags.Contains("scan") || flags.Contains("help") || flags.Contains("?"))
             {
-                AttachConsole(-1); // show output when started from cmd / PowerShell / RMM
+                AttachConsole(-1); // show output when started from cmd / PowerShell
                 Log.LineWritten += line => { try { Console.WriteLine(line); } catch { } };
                 if (flags.Contains("help") || flags.Contains("?"))
                 {

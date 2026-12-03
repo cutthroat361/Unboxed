@@ -20,7 +20,7 @@ Works on existing PCs (update mode) and on fresh Windows installs. Needs interne
 
 Requires Windows 10 1903 or later / Windows 11. Nothing else, .NET Framework 4.8 is built into Windows.
 
-### Command line (RMM, scripts)
+### Command line (advanced)
 
 ```
 Unboxed.exe /scan     list hardware and what would be installed, change nothing

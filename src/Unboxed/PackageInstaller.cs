@@ -217,7 +217,7 @@ namespace Unboxed
         }
     }
 
-    /// <summary>Finds winget.exe - also when running as SYSTEM (RMM) where the user alias does not exist.</summary>
+    /// <summary>Finds winget.exe - also when the per-user winget alias is missing (fresh installs, SYSTEM account).</summary>
     public static class WingetLocator
     {
         private static readonly object Sync = new object();

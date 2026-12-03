@@ -56,7 +56,7 @@ namespace Unboxed
         {
             get
             {
-                // Microsoft Store installs do not work as SYSTEM (RMM), so they need a signed-in user.
+                // Microsoft Store installs need a signed-in user, so they are skipped when nobody is there to see them.
                 if (!string.IsNullOrEmpty(Winget))
                     return !string.Equals(WingetSource, "msstore", System.StringComparison.OrdinalIgnoreCase);
                 if (!string.IsNullOrEmpty(Url) && !string.IsNullOrEmpty(SilentArgs)) return true;
