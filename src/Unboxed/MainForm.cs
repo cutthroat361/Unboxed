@@ -118,7 +118,7 @@ namespace Unboxed
 
             _btnScan.Click += async (s, e) => await ScanAsync();
             _btnInstall.Click += async (s, e) => await InstallAsync();
-            _btnRecommended.Click += (s, e) => { foreach (ListViewItem l in _list.Items) l.Checked = ((PlanItem)l.Tag).Recommended; };
+            _btnRecommended.Click += (s, e) => { foreach (ListViewItem l in _list.Items) l.Checked = ((PlanItem)l.Tag).PreSelect; };
             _btnNone.Click += (s, e) => { foreach (ListViewItem l in _list.Items) l.Checked = false; };
             _btnLog.Click += (s, e) => OpenLog();
 
@@ -159,7 +159,7 @@ namespace Unboxed
                 _plan = result.Item2;
                 _summary.Text = Program.Summary(result.Item1);
                 FillList();
-                SetBusy(false, _plan.Count(i => i.Recommended) + " recommended, " + _plan.Count + " found. Tick what you want and press Install.");
+                SetBusy(false, _plan.Count(i => i.PreSelect) + " to install or update, " + _plan.Count + " found. Tick what you want and press Install.");
             }
             catch (Exception ex)
             {
@@ -186,7 +186,7 @@ namespace Unboxed
                     _list.Groups.Add(group);
                 }
 
-                var lvi = new ListViewItem(item.Package.Name, group) { Tag = item, Checked = item.Recommended };
+                var lvi = new ListViewItem(item.Package.Name, group) { Tag = item, Checked = item.PreSelect };
                 lvi.SubItems.Add(item.ReasonText);
                 lvi.SubItems.Add(item.Package.SourceLabel);
                 lvi.SubItems.Add(InitialStatus(item));
@@ -200,7 +200,7 @@ namespace Unboxed
         private static string InitialStatus(PlanItem item)
         {
             if (!item.IsInstalled) return "Not installed";
-            return string.IsNullOrEmpty(item.Package.Winget) ? "Installed" : "Installed - will check for update";
+            return string.IsNullOrEmpty(item.Package.Winget) ? "Installed (updates itself)" : "Installed - will check for update";
         }
 
         // ---------------- install ----------------

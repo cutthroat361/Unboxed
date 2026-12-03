@@ -22,6 +22,10 @@ namespace Unboxed
             @"^USB Audio Device$|^USB Device$|^Unknown",
             RegexOptions.IgnoreCase);
 
+        // Bluetooth adds the profile to the name: "HK Onyx Studio 7 Avrcp Transport", "... Hands-Free AG".
+        private static readonly Regex BtProfileSuffix = new Regex(
+            @"\s+(Avrcp Transport|Hands-Free( AG)?( Audio)?|Stereo|A2DP SNK|Audio Gateway)$", RegexOptions.IgnoreCase);
+
         // ConfigManagerErrorCode values we do not report: 22 = disabled on purpose, 45 = device not connected now.
         private static readonly HashSet<int> IgnoredErrorCodes = new HashSet<int> { 0, 22, 45 };
 
@@ -150,7 +154,7 @@ namespace Unboxed
                 }
 
                 if (dev.Name.Length == 0 && name.Length > 0 && !GenericName.IsMatch(name))
-                    dev.Name = name;
+                    dev.Name = BtProfileSuffix.Replace(name, "");
             }
 
             foreach (var dev in byKey.Values)

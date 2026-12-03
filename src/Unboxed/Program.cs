@@ -65,7 +65,7 @@ namespace Unboxed
                 Log.Info("Plan:");
                 foreach (var item in plan)
                 {
-                    Log.Info("  " + (item.Recommended ? "[x] " : "[ ] ") + item.Package.Name +
+                    Log.Info("  " + (item.PreSelect ? "[x] " : "[ ] ") + item.Package.Name +
                              (item.IsInstalled ? " (installed)" : "") + " - " + item.ReasonText);
                 }
 
@@ -75,7 +75,7 @@ namespace Unboxed
                     return 0;
                 }
 
-                var chosen = plan.Where(i => i.Recommended || (flags.Contains("apps") && i.Package.Category == "apps"))
+                var chosen = plan.Where(i => i.PreSelect || (flags.Contains("apps") && i.Package.Category == "apps" && !i.IsInstalled))
                                  .ToList();
                 foreach (var skipped in chosen.Where(i => !i.Package.CanRunUnattended))
                     Log.Info("Needs a person, skipped in /auto: " + skipped.Package.Name + " (" + (skipped.Package.Page ?? skipped.Package.Url) + ")");

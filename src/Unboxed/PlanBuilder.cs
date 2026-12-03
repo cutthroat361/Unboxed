@@ -40,7 +40,8 @@ namespace Unboxed
             var items = new Dictionary<string, PlanItem>(StringComparer.OrdinalIgnoreCase);
             var rules = catalog.Rules ?? new List<CatalogRule>();
 
-            // Devices claimed by a specific (non-fallback) rule, so fallback rules skip them.
+            // Devices (and brands) claimed by a specific rule. Fallback rules only apply to brands with no specific match,
+            // so e.g. the G HUB virtual keyboard does not also suggest Logi Options+.
             var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var rule in rules.Where(r => !r.Fallback))
@@ -112,9 +113,9 @@ namespace Unboxed
                         if (!Rx(rule.NameRegex, dev.Name)) continue;
                         if (rule.Classes != null && rule.Classes.Count > 0 &&
                             !rule.Classes.Any(c => dev.Classes.Contains(c))) continue;
-                        if (isFallbackPass && claimed.Contains(dev.Key)) continue;
+                        if (isFallbackPass && (claimed.Contains(dev.Key) || claimed.Contains("vid:" + dev.Vid))) continue;
 
-                        if (!isFallbackPass) claimed.Add(dev.Key);
+                        if (!isFallbackPass) { claimed.Add(dev.Key); claimed.Add("vid:" + dev.Vid); }
                         hits.Add(dev.Name);
                     }
                     break;

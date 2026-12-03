@@ -137,5 +137,14 @@ namespace Unboxed
         public string Status = "";
 
         public string ReasonText { get { return string.Join("; ", Reasons); } }
+
+        /// <summary>
+        /// Ticked by default: recommended, unless it is already installed and has no winget id -
+        /// then there is nothing to update from here (vendor page / own installer, and those apps update themselves).
+        /// </summary>
+        public bool PreSelect
+        {
+            get { return Recommended && !(IsInstalled && string.IsNullOrEmpty(Package.Winget)); }
+        }
     }
 }

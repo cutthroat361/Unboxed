@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-01",
-  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply to devices no other rule of the same vendor matched. 'optional' means listed but not pre-selected.",
+  "updated": "2026-12-03",
+  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply when no specific rule matched any device of the same vendor. 'optional' means listed but not pre-selected.",
   "packages": [
     {
       "id": "vcredist-x64",

@@ -68,7 +68,7 @@ Rule fields:
 | `vendorRegex` | cpu, board, system | regex on the manufacturer |
 | `formFactor` | all | `laptop` or `desktop` |
 | `optional` | all | listed but not ticked |
-| `fallback` | usb | only for devices no other rule of that brand matched |
+| `fallback` | usb | only when no specific rule matched any device of that brand |
 
 Find a device's VID/PID: run `Unboxed.exe /scan` and look in the log, or Device Manager -> device -> Details -> Hardware Ids.
 Find a winget ID: `winget search <name>`.
