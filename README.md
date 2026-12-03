@@ -18,6 +18,8 @@ Works on existing PCs (update mode) and on fresh Windows installs. Needs interne
 3. It scans the PC (about 10-20 seconds) and shows a list. Recommended items are ticked.
 4. Press **Install selected**.
 
+Dark mode: follows your Windows setting; switch it with the **Dark mode / Light mode** button at the top right (remembered for next time).
+
 Requires Windows 10 1903 or later / Windows 11. Nothing else, .NET Framework 4.8 is built into Windows.
 
 ### Command line (advanced)

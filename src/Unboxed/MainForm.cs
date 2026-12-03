@@ -10,11 +10,15 @@ namespace Unboxed
 {
     public class MainForm : Form
     {
+        private const int ColCheck = 0, ColItem = 1, ColWhy = 2, ColMethod = 3, ColStatus = 4;
+
         private readonly Label _summary;
-        private readonly ListView _list;
+        private readonly DataGridView _grid;
+        private readonly DataGridViewCheckBoxColumn _colCheck;
         private readonly CheckBox _chkRestore;
         private readonly CheckBox _chkWu;
         private readonly CheckBox _chkBackup;
+        private readonly Button _btnTheme;
         private readonly Button _btnScan;
         private readonly Button _btnRecommended;
         private readonly Button _btnNone;
@@ -24,7 +28,9 @@ namespace Unboxed
         private readonly Label _status;
         private readonly TextBox _log;
 
+        private readonly Font _bold;
         private List<PlanItem> _plan = new List<PlanItem>();
+        private Theme _theme;
         private bool _busy;
         private bool _installing;
         private volatile bool _cancel;
@@ -39,10 +45,12 @@ namespace Unboxed
             MinimumSize = new Size(820, 560);
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            _bold = new Font(Font, FontStyle.Bold);
+            var scale = DeviceDpi / 96f; // grid sizes are in pixels and are not scaled automatically
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(10) };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // title
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // title + theme button
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // summary
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 62F));   // list
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // options + buttons
@@ -50,6 +58,10 @@ namespace Unboxed
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 38F));   // log
             Controls.Add(root);
 
+            // --- title row: name on the left, light/dark switch on the right
+            var titleRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, AutoSize = true, Margin = new Padding(0) };
+            titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             var title = new Label
             {
                 Text = "Unboxed",
@@ -57,6 +69,13 @@ namespace Unboxed
                 AutoSize = true,
                 Margin = new Padding(3, 0, 3, 2)
             };
+            _btnTheme = MakeButton("Dark mode");
+            _btnTheme.Anchor = AnchorStyles.Right;
+            _btnTheme.MinimumSize = _btnTheme.PreferredSize;
+            titleRow.Controls.Add(title, 0, 0);
+            titleRow.Controls.Add(_btnTheme, 1, 0);
+            root.Controls.Add(titleRow, 0, 0);
+
             _summary = new Label
             {
                 Text = "Scanning hardware...",
@@ -64,23 +83,43 @@ namespace Unboxed
                 MaximumSize = new Size(1800, 0),
                 Margin = new Padding(3, 0, 3, 8)
             };
-            root.Controls.Add(title, 0, 0);
             root.Controls.Add(_summary, 0, 1);
 
-            _list = new ListView
+            // --- the list: a grid, because every colour of it can be set (dark mode)
+            _grid = new DataGridView
             {
                 Dock = DockStyle.Fill,
-                View = View.Details,
-                CheckBoxes = true,
-                FullRowSelect = true,
-                HideSelection = false,
-                ShowItemToolTips = true
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                AllowUserToOrderColumns = false,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                AutoGenerateColumns = false,
+                BorderStyle = BorderStyle.FixedSingle,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single,
+                EnableHeadersVisualStyles = false,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                ColumnHeadersHeight = Font.Height + 14,
+                ShowCellToolTips = true
             };
-            _list.Columns.Add("Item", 270);
-            _list.Columns.Add("Why", 430);
-            _list.Columns.Add("Method", 160);
-            _list.Columns.Add("Status", 200);
-            root.Controls.Add(_list, 0, 2);
+            _grid.RowTemplate.Height = Font.Height + 10;
+            _colCheck = new DataGridViewCheckBoxColumn { HeaderText = "", Width = (int)(34 * scale), Resizable = DataGridViewTriState.False, SortMode = DataGridViewColumnSortMode.NotSortable };
+            _grid.Columns.Add(_colCheck);
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Item", Width = (int)(250 * scale), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Why", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = (int)(200 * scale), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Method", Width = (int)(160 * scale), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Status", Width = (int)(220 * scale), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+            // tick boxes take effect at once, not when the cell loses focus
+            _grid.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (_grid.IsCurrentCellDirty) _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            };
+            _grid.KeyDown += OnGridKeyDown;
+            _grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && e.ColumnIndex != ColCheck) Toggle(_grid.Rows[e.RowIndex]); };
+            root.Controls.Add(_grid, 0, 2);
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 6, 0, 0) };
             _chkRestore = MakeCheck("Create restore point", true);
@@ -112,19 +151,30 @@ namespace Unboxed
                 ReadOnly = true,
                 ScrollBars = ScrollBars.Both,
                 WordWrap = false,
-                Font = new Font("Consolas", 8.5F),
-                BackColor = SystemColors.Window
+                Font = new Font("Consolas", 8.5F)
             };
             root.Controls.Add(_log, 0, 5);
 
+            _btnTheme.Click += (s, e) =>
+            {
+                var dark = !_theme.IsDark;
+                Theme.SaveDarkPreference(dark);
+                ApplyTheme(dark ? Theme.Dark : Theme.Light);
+            };
             _btnScan.Click += async (s, e) => await ScanAsync();
             _btnInstall.Click += async (s, e) => await InstallAsync();
-            _btnRecommended.Click += (s, e) => { foreach (ListViewItem l in _list.Items) l.Checked = ((PlanItem)l.Tag).PreSelect; };
-            _btnNone.Click += (s, e) => { foreach (ListViewItem l in _list.Items) l.Checked = false; };
+            _btnRecommended.Click += (s, e) => SetChecks(item => item.PreSelect);
+            _btnNone.Click += (s, e) => SetChecks(item => false);
             _btnLog.Click += (s, e) => OpenLog();
 
+            ApplyTheme(Theme.LoadDarkPreference() ? Theme.Dark : Theme.Light);
+
             Log.LineWritten += OnLogLine;
-            Shown += async (s, e) => await ScanAsync();
+            Shown += async (s, e) =>
+            {
+                ApplyNativeTheme();
+                await ScanAsync();
+            };
             FormClosing += OnFormClosing;
         }
 
@@ -138,14 +188,192 @@ namespace Unboxed
             return new Button { Text = text, AutoSize = true, Padding = new Padding(8, 2, 8, 2), Margin = new Padding(3) };
         }
 
+        // ---------------- theme ----------------
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (_theme != null) Theme.ApplyTitleBar(Handle, _theme.IsDark);
+        }
+
+        private void ApplyTheme(Theme t)
+        {
+            _theme = t;
+            SuspendLayout();
+
+            // Panels, labels and check boxes inherit these.
+            BackColor = t.Back;
+            ForeColor = t.Text;
+            _btnTheme.Text = t.IsDark ? "Light mode" : "Dark mode";
+
+            foreach (var b in new[] { _btnTheme, _btnScan, _btnRecommended, _btnNone, _btnLog })
+                StyleButton(b, t, false);
+            StyleButton(_btnInstall, t, true);
+
+            _grid.BackgroundColor = t.Surface;
+            _grid.GridColor = t.Border;
+            _grid.DefaultCellStyle.BackColor = t.Surface;
+            _grid.DefaultCellStyle.ForeColor = t.Text;
+            _grid.DefaultCellStyle.SelectionBackColor = t.Selection;
+            _grid.DefaultCellStyle.SelectionForeColor = t.Text;
+            _grid.ColumnHeadersDefaultCellStyle.BackColor = t.Header;
+            _grid.ColumnHeadersDefaultCellStyle.ForeColor = t.Text;
+            _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = t.Header;
+            _grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = t.Text;
+            _colCheck.FlatStyle = t.IsDark ? FlatStyle.Flat : FlatStyle.Standard;
+            StyleRows();
+
+            _log.BackColor = t.Surface;
+            _log.ForeColor = t.Text;
+            _log.BorderStyle = t.IsDark ? BorderStyle.FixedSingle : BorderStyle.Fixed3D;
+
+            ResumeLayout(true);
+            if (IsHandleCreated) ApplyNativeTheme();
+        }
+
+        private static void StyleButton(Button b, Theme t, bool primary)
+        {
+            if (!t.IsDark)
+            {
+                b.FlatStyle = FlatStyle.Standard;
+                b.UseVisualStyleBackColor = true;
+                b.ForeColor = SystemColors.ControlText;
+                return;
+            }
+            b.FlatStyle = FlatStyle.Flat;
+            b.UseVisualStyleBackColor = false;
+            b.BackColor = primary ? t.Primary : t.ButtonBack;
+            b.ForeColor = primary ? Color.White : t.Text;
+            b.FlatAppearance.BorderColor = primary ? t.Primary : t.Border;
+            b.FlatAppearance.MouseOverBackColor = primary ? t.PrimaryHover : t.ButtonHover;
+            b.FlatAppearance.MouseDownBackColor = primary ? t.Primary : t.Border;
+        }
+
+        /// <summary>Title bar and scrollbars are drawn by Windows; they need window handles.</summary>
+        private void ApplyNativeTheme()
+        {
+            Theme.ApplyTitleBar(Handle, _theme.IsDark);
+            Theme.ApplyScrollbars(_log, _theme.IsDark);
+            foreach (Control c in _grid.Controls)
+                if (c is ScrollBar) Theme.ApplyScrollbars(c, _theme.IsDark);
+
+            // Make Windows repaint the title bar now rather than on the next focus change.
+            if (WindowState == FormWindowState.Normal)
+            {
+                var size = Size;
+                Size = new Size(size.Width + 1, size.Height);
+                Size = size;
+            }
+            Invalidate(true);
+        }
+
+        private void StyleRows()
+        {
+            var t = _theme;
+            if (t == null) return;
+            foreach (DataGridViewRow row in _grid.Rows)
+            {
+                var item = row.Tag as PlanItem;
+                if (item == null)
+                {
+                    // category row
+                    row.DefaultCellStyle.BackColor = t.Back;
+                    row.DefaultCellStyle.SelectionBackColor = t.Back;
+                    row.DefaultCellStyle.ForeColor = t.Accent;
+                    row.DefaultCellStyle.SelectionForeColor = t.Accent;
+                    row.DefaultCellStyle.Font = _bold;
+                    continue;
+                }
+                var color = item.PreSelect ? t.Text : t.Dim; // grey = nothing to do unless you tick it
+                row.DefaultCellStyle.ForeColor = color;
+                row.DefaultCellStyle.SelectionForeColor = color;
+            }
+        }
+
+        // ---------------- list ----------------
+
+        private void FillList()
+        {
+            _grid.SuspendLayout();
+            _grid.Rows.Clear();
+            string lastCategory = null;
+            foreach (var item in _plan)
+            {
+                var category = (item.Package.Category ?? "").ToLowerInvariant();
+                if (category != lastCategory)
+                {
+                    AddCategoryRow(PlanBuilder.CategoryTitle(category));
+                    lastCategory = category;
+                }
+
+                var index = _grid.Rows.Add(item.PreSelect, item.Package.Name, item.ReasonText, item.Package.SourceLabel, InitialStatus(item));
+                var row = _grid.Rows[index];
+                row.Tag = item;
+                var tip = item.Package.Description ?? "";
+                foreach (DataGridViewCell cell in row.Cells) cell.ToolTipText = tip;
+            }
+            StyleRows();
+            _grid.ResumeLayout();
+            _grid.ClearSelection();
+        }
+
+        private void AddCategoryRow(string title)
+        {
+            var index = _grid.Rows.Add();
+            var row = _grid.Rows[index];
+            row.Cells[ColCheck] = new DataGridViewTextBoxCell { Value = "" }; // no tick box on a category row
+            row.Cells[ColItem].Value = title;
+            row.ReadOnly = true;
+            row.Height = Font.Height + 14;
+            row.Tag = null;
+        }
+
+        private IEnumerable<DataGridViewRow> ItemRows()
+        {
+            return _grid.Rows.Cast<DataGridViewRow>().Where(r => r.Tag is PlanItem);
+        }
+
+        private static bool IsChecked(DataGridViewRow row)
+        {
+            var v = row.Cells[ColCheck].Value;
+            return v is bool && (bool)v;
+        }
+
+        private void SetChecks(Func<PlanItem, bool> on)
+        {
+            _grid.EndEdit();
+            foreach (var row in ItemRows())
+                row.Cells[ColCheck].Value = on((PlanItem)row.Tag);
+        }
+
+        private void Toggle(DataGridViewRow row)
+        {
+            if (_busy || !(row.Tag is PlanItem)) return;
+            _grid.EndEdit();
+            row.Cells[ColCheck].Value = !IsChecked(row);
+        }
+
+        private void OnGridKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Space || _grid.CurrentRow == null) return;
+            if (_grid.CurrentCell != null && _grid.CurrentCell.ColumnIndex == ColCheck) return; // the tick box handles it
+            Toggle(_grid.CurrentRow);
+            e.Handled = true;
+        }
+
+        private static string InitialStatus(PlanItem item)
+        {
+            if (!item.IsInstalled) return "Not installed";
+            return string.IsNullOrEmpty(item.Package.Winget) ? "Installed (updates itself)" : "Installed - will check for update";
+        }
+
         // ---------------- scan ----------------
 
         private async Task ScanAsync()
         {
             if (_busy) return;
             SetBusy(true, "Scanning hardware and loading catalog...");
-            _list.Items.Clear();
-            _list.Groups.Clear();
+            _grid.Rows.Clear();
             try
             {
                 var result = await Task.Run(() =>
@@ -170,40 +398,6 @@ namespace Unboxed
             }
         }
 
-        private void FillList()
-        {
-            _list.BeginUpdate();
-            _list.Items.Clear();
-            _list.Groups.Clear();
-            var groups = new Dictionary<string, ListViewGroup>(StringComparer.OrdinalIgnoreCase);
-            foreach (var item in _plan)
-            {
-                var cat = (item.Package.Category ?? "").ToLowerInvariant();
-                ListViewGroup group;
-                if (!groups.TryGetValue(cat, out group))
-                {
-                    group = new ListViewGroup(cat, PlanBuilder.CategoryTitle(cat));
-                    groups[cat] = group;
-                    _list.Groups.Add(group);
-                }
-
-                var lvi = new ListViewItem(item.Package.Name, group) { Tag = item, Checked = item.PreSelect };
-                lvi.SubItems.Add(item.ReasonText);
-                lvi.SubItems.Add(item.Package.SourceLabel);
-                lvi.SubItems.Add(InitialStatus(item));
-                lvi.ToolTipText = item.Package.Description ?? "";
-                if (!item.PreSelect) lvi.ForeColor = SystemColors.GrayText; // grey = nothing to do unless you tick it
-                _list.Items.Add(lvi);
-            }
-            _list.EndUpdate();
-        }
-
-        private static string InitialStatus(PlanItem item)
-        {
-            if (!item.IsInstalled) return "Not installed";
-            return string.IsNullOrEmpty(item.Package.Winget) ? "Installed (updates itself)" : "Installed - will check for update";
-        }
-
         // ---------------- install ----------------
 
         private async Task InstallAsync()
@@ -217,7 +411,8 @@ namespace Unboxed
             }
             if (_busy) return;
 
-            var chosen = _list.Items.Cast<ListViewItem>().Where(l => l.Checked).Select(l => (PlanItem)l.Tag).ToList();
+            _grid.EndEdit();
+            var chosen = ItemRows().Where(IsChecked).Select(r => (PlanItem)r.Tag).ToList();
             if (chosen.Count == 0 && !_chkWu.Checked)
             {
                 MessageBox.Show(this, "Nothing is selected.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -289,11 +484,15 @@ namespace Unboxed
                 try { BeginInvoke(new Action<PlanItem, string>(OnItemStatus), item, status); } catch { }
                 return;
             }
-            foreach (ListViewItem l in _list.Items)
+            foreach (var row in ItemRows())
             {
-                if (!ReferenceEquals(l.Tag, item)) continue;
-                l.SubItems[3].Text = status;
-                l.EnsureVisible();
+                if (!ReferenceEquals(row.Tag, item)) continue;
+                row.Cells[ColStatus].Value = status;
+                try
+                {
+                    if (!row.Displayed) _grid.FirstDisplayedScrollingRowIndex = row.Index;
+                }
+                catch { }
                 break;
             }
         }
@@ -310,6 +509,7 @@ namespace Unboxed
             _chkRestore.Enabled = !busy;
             _chkWu.Enabled = !busy;
             _chkBackup.Enabled = !busy;
+            _colCheck.ReadOnly = busy;
             _progress.Style = busy ? ProgressBarStyle.Marquee : ProgressBarStyle.Continuous;
             _progress.Value = busy ? 0 : 100;
             _status.Text = status;
