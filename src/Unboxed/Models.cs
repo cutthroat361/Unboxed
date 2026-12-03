@@ -56,7 +56,9 @@ namespace Unboxed
         {
             get
             {
-                if (!string.IsNullOrEmpty(Winget)) return true;
+                // Microsoft Store installs do not work as SYSTEM (RMM), so they need a signed-in user.
+                if (!string.IsNullOrEmpty(Winget))
+                    return !string.Equals(WingetSource, "msstore", System.StringComparison.OrdinalIgnoreCase);
                 if (!string.IsNullOrEmpty(Url) && !string.IsNullOrEmpty(SilentArgs)) return true;
                 return false;
             }
@@ -146,12 +148,22 @@ namespace Unboxed
         public string ReasonText { get { return string.Join("; ", Reasons); } }
 
         /// <summary>
-        /// Ticked by default: recommended, unless it is already installed and has no winget id -
-        /// then there is nothing to update from here (vendor page / own installer, and those apps update themselves).
+        /// Ticked by default:
+        /// - recommended items, unless already installed with no winget id (vendor page / own installer -
+        ///   nothing to update from here, those apps update themselves);
+        /// - optional hardware items the person already uses and winget can update (e.g. FURY CTRL).
+        /// Popular apps are never ticked automatically.
         /// </summary>
         public bool PreSelect
         {
-            get { return Recommended && !(IsInstalled && string.IsNullOrEmpty(Package.Winget)); }
+            get
+            {
+                var updatable = !string.IsNullOrEmpty(Package.Winget);
+                if (IsInstalled && !updatable) return false;
+                if (Recommended) return true;
+                return IsInstalled && updatable &&
+                       !string.Equals(Package.Category, "apps", System.StringComparison.OrdinalIgnoreCase);
+            }
         }
     }
 }
