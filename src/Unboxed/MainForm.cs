@@ -32,6 +32,7 @@ namespace Unboxed
         private List<PlanItem> _plan = new List<PlanItem>();
         private Theme _theme;
         private bool _busy;
+        private bool _wine;
         private bool _installing;
         private volatile bool _cancel;
 
@@ -393,9 +394,12 @@ namespace Unboxed
                 });
 
                 _plan = result.Item2;
+                _wine = result.Item1.IsWine;
                 _summary.Text = Program.Summary(result.Item1);
                 FillList();
-                SetBusy(false, _plan.Count(i => i.PreSelect) + " to install or update, " + _plan.Count + " found. Tick what you want and press Install.");
+                SetBusy(false, _wine
+                    ? "Running under Wine / CrossOver - run Unboxed on real Windows to install drivers and apps."
+                    : _plan.Count(i => i.PreSelect) + " to install or update, " + _plan.Count + " found. Tick what you want and press Install.");
             }
             catch (Exception ex)
             {
@@ -512,7 +516,7 @@ namespace Unboxed
             _btnScan.Enabled = !busy;
             _btnRecommended.Enabled = !busy;
             _btnNone.Enabled = !busy;
-            _btnInstall.Enabled = !busy;
+            _btnInstall.Enabled = !busy && !_wine;
             _chkRestore.Enabled = !busy;
             _chkWu.Enabled = !busy;
             _chkBackup.Enabled = !busy;

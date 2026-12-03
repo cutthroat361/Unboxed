@@ -32,6 +32,12 @@ namespace Unboxed
 
         public static List<PlanItem> Build(Catalog catalog, SystemProfile sys)
         {
+            if (sys.IsWine)
+            {
+                Log.Warn("Running under Wine / CrossOver: drivers and vendor apps can only be installed on real Windows, so nothing is suggested.");
+                return new List<PlanItem>();
+            }
+
             var packages = (catalog.Packages ?? new List<CatalogPackage>())
                 .Where(p => !string.IsNullOrEmpty(p.Id))
                 .GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
@@ -71,6 +77,11 @@ namespace Unboxed
             }
 
             if (!FormFactorOk(rule, sys)) return;
+
+            // In a virtual machine the GPU, CPU, board, RAM and maker are virtual: their drivers come from the
+            // VM's own guest tools. USB devices passed through to the VM and plain apps still count.
+            var match = (rule.Match ?? "").ToLowerInvariant();
+            if (sys.IsVirtualMachine && match != "usb" && match != "always") return;
 
             var hits = new List<string>(); // names that go into the reason text
             switch ((rule.Match ?? "").ToLowerInvariant())

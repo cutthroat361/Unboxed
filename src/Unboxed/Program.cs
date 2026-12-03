@@ -59,6 +59,11 @@ namespace Unboxed
             {
                 var sys = HardwareScanner.Scan();
                 LogProfile(sys);
+                if (sys.IsWine && !flags.Contains("scan"))
+                {
+                    Log.Warn("Nothing to install under Wine / CrossOver. Run Unboxed on real Windows.");
+                    return 0;
+                }
                 var catalog = CatalogLoader.Load(true);
                 var plan = PlanBuilder.Build(catalog, sys);
 
@@ -102,6 +107,8 @@ namespace Unboxed
 
         public static void LogProfile(SystemProfile sys)
         {
+            if (sys.IsWine) Log.Warn("Running under Wine / CrossOver - this is not real Windows.");
+            if (sys.IsVirtualMachine) Log.Info("Virtual machine detected - GPU, chipset and PC maker suggestions are skipped (use the VM's guest tools).");
             Log.Info("System: " + sys.Manufacturer + " " + sys.Model + (sys.IsLaptop ? " (laptop/tablet)" : " (desktop)"));
             Log.Info("OS: " + sys.OsCaption + " build " + sys.OsBuild);
             Log.Info("Board: " + sys.BoardManufacturer + " " + sys.BoardProduct);
@@ -128,6 +135,10 @@ namespace Unboxed
         public static string Summary(SystemProfile sys)
         {
             var sb = new StringBuilder();
+            if (sys.IsWine)
+                sb.AppendLine("Running under Wine / CrossOver (macOS or Linux). Unboxed can only install drivers and apps on real Windows, so there is nothing to do here.");
+            else if (sys.IsVirtualMachine)
+                sb.AppendLine("Virtual machine: graphics, chipset and PC maker tools are skipped - install your VM's guest tools for those.");
             sb.AppendLine("PC: " + (sys.Manufacturer + " " + sys.Model).Trim() + (sys.IsLaptop ? "  (laptop / tablet)" : "  (desktop)") +
                           "     " + sys.OsCaption + " build " + sys.OsBuild);
             sb.AppendLine("CPU: " + sys.CpuName + "     Board: " + (sys.BoardManufacturer + " " + sys.BoardProduct).Trim());

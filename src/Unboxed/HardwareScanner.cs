@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Management;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using System.Text.RegularExpressions;
 
 namespace Unboxed
@@ -26,12 +28,40 @@ namespace Unboxed
         private static readonly Regex BtProfileSuffix = new Regex(
             @"\s+(Avrcp Transport|Hands-Free( AG)?( Audio)?|Stereo|A2DP SNK|Audio Gateway)$", RegexOptions.IgnoreCase);
 
+        private static readonly Regex VirtualMachine = new Regex(
+            @"VMware|VirtualBox|innotek|QEMU|KVM|Xen|Parallels|Bochs|Hyper-V|Virtual Machine|Virtual Platform",
+            RegexOptions.IgnoreCase);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr GetModuleHandle(string moduleName);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true, BestFitMapping = false)]
+        private static extern IntPtr GetProcAddress(IntPtr module, string procName);
+
+        /// <summary>Wine's ntdll exports wine_get_version; real Windows does not. The registry key is a second check.</summary>
+        private static bool DetectWine()
+        {
+            try
+            {
+                var ntdll = GetModuleHandle("ntdll.dll");
+                if (ntdll != IntPtr.Zero && GetProcAddress(ntdll, "wine_get_version") != IntPtr.Zero) return true;
+            }
+            catch { }
+            try
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(@"Software\Wine")) { if (k != null) return true; }
+            }
+            catch { }
+            return false;
+        }
+
         // ConfigManagerErrorCode values we do not report: 22 = disabled on purpose, 45 = device not connected now.
         private static readonly HashSet<int> IgnoredErrorCodes = new HashSet<int> { 0, 22, 45 };
 
         public static SystemProfile Scan()
         {
             var p = new SystemProfile();
+            p.IsWine = DetectWine();
 
             foreach (var mo in Query("SELECT Manufacturer, Model, SystemFamily, PCSystemType FROM Win32_ComputerSystem"))
             {
@@ -54,6 +84,8 @@ namespace Unboxed
                 }
                 catch { }
             }
+
+            p.IsVirtualMachine = !p.IsWine && VirtualMachine.IsMatch(p.Manufacturer + " " + p.Model);
 
             foreach (var mo in Query("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
             {

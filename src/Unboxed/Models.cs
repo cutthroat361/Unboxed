@@ -129,6 +129,10 @@ namespace Unboxed
         public string OsCaption = "";
         public string OsBuild = "";
         public bool IsLaptop;
+        /// <summary>Running under Wine / CrossOver (macOS, Linux): the hardware Windows sees is not real.</summary>
+        public bool IsWine;
+        /// <summary>VMware, VirtualBox, Hyper-V, Parallels, QEMU...: GPU, chipset and maker are virtual.</summary>
+        public bool IsVirtualMachine;
         public List<GpuInfo> Gpus = new List<GpuInfo>();
         public List<MemoryModule> Memory = new List<MemoryModule>();
         public List<PeripheralDevice> Peripherals = new List<PeripheralDevice>();
