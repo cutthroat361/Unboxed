@@ -192,7 +192,7 @@ namespace Unboxed
                 lvi.SubItems.Add(item.Package.SourceLabel);
                 lvi.SubItems.Add(InitialStatus(item));
                 lvi.ToolTipText = item.Package.Description ?? "";
-                if (!item.Recommended) lvi.ForeColor = SystemColors.GrayText;
+                if (!item.PreSelect) lvi.ForeColor = SystemColors.GrayText; // grey = nothing to do unless you tick it
                 _list.Items.Add(lvi);
             }
             _list.EndUpdate();
