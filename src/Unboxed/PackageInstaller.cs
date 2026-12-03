@@ -91,6 +91,8 @@ namespace Unboxed
                 var t = line.Trim();
                 if (t.Length < 4) return;                               // spinner characters
                 if (t.IndexOf('█') >= 0 || t.IndexOf('▒') >= 0) return; // progress bars
+                if (t.StartsWith("This application is licensed", StringComparison.OrdinalIgnoreCase) ||
+                    t.StartsWith("Microsoft is not responsible", StringComparison.OrdinalIgnoreCase)) return; // winget boilerplate
                 Log.Info("    " + t);
             });
         }

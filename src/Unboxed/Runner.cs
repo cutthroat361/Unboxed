@@ -30,9 +30,16 @@ namespace Unboxed
             if (onStatus == null) onStatus = (i, s) => { };
 
             if (options.RestorePoint)
-                SafetyNet.CreateRestorePoint();
+                summary.Lines.Add(SafetyNet.CreateRestorePoint()
+                    ? "[ok]   Restore point: created"
+                    : "[--]   Restore point: not created (see log)");
             if (options.BackupDrivers && !cancelRequested())
-                SafetyNet.BackupDrivers();
+            {
+                var folder = SafetyNet.BackupDrivers();
+                summary.Lines.Add(folder != null
+                    ? "[ok]   Driver backup: " + folder
+                    : "[--]   Driver backup: failed (see log)");
+            }
 
             if (options.WindowsUpdateDrivers && !cancelRequested())
             {
