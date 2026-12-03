@@ -44,7 +44,14 @@ namespace Unboxed
             Size = new Size(1120, 780);
             MinimumSize = new Size(820, 560);
             StartPosition = FormStartPosition.CenterScreen;
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            try
+            {
+                using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("Unboxed.app.ico"))
+                {
+                    if (s != null) Icon = new Icon(s);
+                }
+            }
+            catch { }
             _bold = new Font(Font, FontStyle.Bold);
             var scale = DeviceDpi / 96f; // grid sizes are in pixels and are not scaled automatically
 

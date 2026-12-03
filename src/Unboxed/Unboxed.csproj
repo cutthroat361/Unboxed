@@ -8,6 +8,7 @@
     <AssemblyName>Unboxed</AssemblyName>
     <RootNamespace>Unboxed</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Unboxed.ico</ApplicationIcon>
     <Version>0.1.4</Version>
     <Product>Unboxed</Product>
     <Description>Detects the hardware in a Windows PC and installs the matching drivers and vendor software.</Description>
@@ -34,6 +35,8 @@
   <ItemGroup>
     <!-- Built-in copy of the catalog, used when GitHub cannot be reached. -->
     <EmbeddedResource Include="..\..\catalog\catalog.json" LogicalName="Unboxed.catalog.json" Link="catalog.json" />
+    <!-- the window loads its icon from here so Windows gets the sharp 16/20/24 px versions -->
+    <EmbeddedResource Include="Unboxed.ico" LogicalName="Unboxed.app.ico" />
   </ItemGroup>
 
 </Project>

@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo-256.png" width="128" height="128" alt="Unboxed logo: an open blue box with a lightning bolt"></p>
+
 # Unboxed
 
 From out of the box to fully working: one exe that looks at what is inside and plugged into a Windows PC and installs the matching drivers and vendor software.
