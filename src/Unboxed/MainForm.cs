@@ -92,6 +92,7 @@ namespace Unboxed
             _btnLog = MakeButton("Open log");
             _btnInstall = MakeButton("Install selected");
             _btnInstall.Font = new Font(Font, FontStyle.Bold);
+            _btnInstall.MinimumSize = _btnInstall.PreferredSize; // keep the button row from jumping when the text changes
             bar.Controls.AddRange(new Control[] { _chkRestore, _chkWu, _chkBackup, _btnScan, _btnRecommended, _btnNone, _btnLog, _btnInstall });
             root.Controls.Add(bar, 0, 3);
 
@@ -211,7 +212,7 @@ namespace Unboxed
             {
                 _cancel = true;
                 _btnInstall.Enabled = false;
-                _btnInstall.Text = "Stopping after current item...";
+                _btnInstall.Text = "Stopping...";
                 return;
             }
             if (_busy) return;
@@ -243,7 +244,7 @@ namespace Unboxed
             _installing = true;
             SetBusy(true, "Installing - this can take a while...");
             _btnInstall.Enabled = true;
-            _btnInstall.Text = "Stop after current item";
+            _btnInstall.Text = "Stop";
 
             RunSummary summary = null;
             try
