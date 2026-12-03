@@ -9,7 +9,7 @@
       "category": "runtimes",
       "description": "Runtime most vendor apps need. Safe to install on every PC.",
       "winget": "Microsoft.VCRedist.2015+.x64",
-      "detectName": "Microsoft Visual C++ 2015-"
+      "detectName": "Redistributable (x64) - 14."
     },
     {
       "id": "dotnet-desktop-10",
