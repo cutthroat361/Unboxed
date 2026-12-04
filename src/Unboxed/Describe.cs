@@ -131,7 +131,7 @@ namespace Unboxed
             var n = name ?? "";
             if (n.IndexOf("Visual C++", StringComparison.OrdinalIgnoreCase) >= 0) return "Visual C++";
             n = Regex.Replace(n, @"\s*\([^)]*\)\s*$", "");
-            n = Regex.Replace(n, @"\s*\+.*$", "");
+            n = Regex.Replace(n, @"\s+\+\s.*$", "");
             return n.Trim();
         }
 
@@ -230,7 +230,11 @@ namespace Unboxed
                 Regex.IsMatch(n, @"\bAIO\b|Liquid Cooler|Fan Controller", I))
                 return new[] { "Cooling", "Cooling" };
             if (Regex.IsMatch(n, @"Stream ?Deck", I)) return new[] { "Stream Deck", "StreamDeck" };
-            if (Regex.IsMatch(n, @"Receiver|Dongle|Unifying|\bBolt\b|LIGHTSPEED$", I)) return new[] { "Receiver", "Receiver" };
+            if (Regex.IsMatch(n, @"Keyboard|\bTKL\b|Keychron|BlackWidow|Huntsman|Ornata|Cynosa|DeathStalker|\bApex\b|\bK(55|57|60|63|65|68|70|95|100)\b|Alloy|Vulcan|\bPyro\b|\bMX Keys|Varmilo|Ducky|Wooting|Akko|\bG ?(213|413|512|513|613|715|815|915|910)\b", I))
+                return new[] { "Keyboard", "Keyboard" };
+            if (Regex.IsMatch(n, @"Mouse|Viper|DeathAdder|Basilisk|Naga|Cobra|Orochi|Superlight|\bRival\b|Sensei|Aerox|Harpoon|Dark Core|IronClaw|Scimitar|M65|Glaive|Katar|Nightsword|Pulsefire|\bKone\b|\bBurst\b|\bMX Master|\bMX Anywhere|\bLift\b|Pebble|\bG ?(30[0-9]|40[0-9]|50[0-9]|60[0-9]|70[0-9]|90[0-9])\b", I))
+                return new[] { "Mouse", "Mouse" };
+            if (Regex.IsMatch(n, @"Receiver|Dongle|Unifying|\bBolt\b", I)) return new[] { "Receiver", "Receiver" };
             if (Regex.IsMatch(n, @"Head(set|phone)|Arctis|\bPRO X\b|ASTRO|BlackShark|Barracuda|Kraken|Nari|\bCloud\b|\bHS\d|\bVoid\b|Virtuoso|Hammerhead|AirPods|Buds|\bWH-|\bWF-|Earbuds|Stealth \d|Aerox 9", I))
                 return new[] { "Headset", "Headset" };
             if (Regex.IsMatch(n, @"Speaker|Soundbar|Onyx|\bJBL\b|Bose|Sonos|Soundcore|\bBoom\b|\bFlip \d|\bCharge \d", I)) return new[] { "Speaker", "Speaker" };
@@ -240,10 +244,6 @@ namespace Unboxed
             if (Regex.IsMatch(n, @"Wheel|\bG29\b|\bG920\b|\bG923\b", I)) return new[] { "Racing wheel", "Gamepad" };
             if (Regex.IsMatch(n, @"Controller|Gamepad|Xbox|DualSense|DualShock|Joy-?Con", I) || c.Contains("XnaComposite") || c.Contains("XboxComposite"))
                 return new[] { "Controller", "Gamepad" };
-            if (Regex.IsMatch(n, @"Mouse|Viper|DeathAdder|Basilisk|Naga|Cobra|Orochi|Superlight|\bRival\b|Sensei|Aerox|Harpoon|Dark Core|IronClaw|Scimitar|M65|Glaive|Katar|Nightsword|Pulsefire|\bKone\b|\bBurst\b|\bMX Master|\bMX Anywhere|\bLift\b|Pebble|\bG ?(30[0-9]|40[0-9]|50[0-9]|60[0-9]|70[0-9]|90[0-9])\b", I))
-                return new[] { "Mouse", "Mouse" };
-            if (Regex.IsMatch(n, @"Keyboard|Keychron|BlackWidow|Huntsman|Ornata|Cynosa|DeathStalker|\bApex\b|\bK(55|57|60|63|65|68|70|95|100)\b|Alloy|Vulcan|\bPyro\b|\bMX Keys|Varmilo|Ducky|Wooting|Akko|\bG ?(213|413|512|513|613|715|815|915|910)\b", I))
-                return new[] { "Keyboard", "Keyboard" };
             if (c.Contains("Mouse") && !c.Contains("Keyboard")) return new[] { "Mouse", "Mouse" };
             if (c.Contains("Keyboard") && !c.Contains("Mouse")) return new[] { "Keyboard", "Keyboard" };
             if (c.Contains("Mouse")) return new[] { "Mouse", "Mouse" };
@@ -342,11 +342,18 @@ namespace Unboxed
                     });
                 }
 
-                // graphics
+                // graphics (integrated graphics of the same maker as the CPU go on the processor card)
+                var cpuBrand = Brand(sys.CpuVendor);
+                var integrated = new List<int>();
                 for (var i = 0; i < sys.Gpus.Count; i++)
                 {
                     var gpu = sys.Gpus[i];
                     var brand = GpuBrand(gpu.PciVendor);
+                    if (GpuRank(gpu) == 2 && brand == cpuBrand && !string.IsNullOrEmpty(sys.CpuName))
+                    {
+                        integrated.Add(i);
+                        continue;
+                    }
                     cards.Add(new DeviceVM
                     {
                         Name = CleanGpu(gpu.Name),
@@ -361,14 +368,19 @@ namespace Unboxed
                 // processor and chipset
                 if (!string.IsNullOrEmpty(sys.CpuName))
                 {
-                    var brand = Brand(sys.CpuVendor);
+                    var apps = appsFor("cpu");
+                    foreach (var gi in integrated)
+                        foreach (var a in appsFor("gpu:" + gi))
+                            if (!apps.Contains(a)) apps.Add(a);
+                    var name = CleanCpu(sys.CpuName);
+                    if (integrated.Count > 0) name += " + " + CleanGpu(sys.Gpus[integrated[0]].Name);
                     cards.Add(new DeviceVM
                     {
-                        Name = CleanCpu(sys.CpuName),
-                        Kind = "Processor · " + (brand.Length > 0 ? brand : "CPU"),
+                        Name = name,
+                        Kind = (integrated.Count > 0 ? "Processor and graphics" : "Processor") + " · " + (cpuBrand.Length > 0 ? cpuBrand : "CPU"),
                         Icon = Icons.Get("Cpu"),
-                        Brand = BrandColor(brand),
-                        Apps = appsFor("cpu"),
+                        Brand = BrandColor(cpuBrand),
+                        Apps = apps.OrderBy(a => a.Item.Recommended ? 0 : 1).ToList(),
                         Order = 6
                     });
                 }

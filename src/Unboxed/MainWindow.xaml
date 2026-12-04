@@ -62,9 +62,9 @@
                 <CheckBox Style="{StaticResource RoundCheck}" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
                           Visibility="{Binding IsActionable, Converter={StaticResource BoolVis}}"
                           AutomationProperties.Name="{Binding Name}">
-                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding ShortName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                 </CheckBox>
-                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                <TextBlock Text="{Binding ShortName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Foreground="{DynamicResource Brush.Text}"
                            Visibility="{Binding NotActionable, Converter={StaticResource BoolVis}}"/>
                 <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource Pill}"
@@ -207,10 +207,8 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="14,0,0,0">
                                                 <TextBlock Text="{Binding Label}" Style="{StaticResource Caps}"/>
-                                                <TextBlock Text="{Binding Value}" Style="{StaticResource Strong}" Margin="0,2,0,0"
-                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}"/>
-                                                <TextBlock Text="{Binding Sub}" Style="{StaticResource Small}" Margin="0,1,0,0"
-                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Sub}"/>
+                                                <TextBlock Text="{Binding Value}" Style="{StaticResource Strong}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Sub}" Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </Grid>
                                     </Border>

@@ -20,7 +20,8 @@ namespace Unboxed
             try
             {
                 Directory.CreateDirectory(folder);
-                Program.CreateApplication();
+                // windows are created and closed one after another: closing the first must not end the app
+                Program.CreateApplication().ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
                 Shot(folder, "overview-dark", true, 1280, 1640, w => { });
                 Shot(folder, "overview-light", false, 1280, 1640, w => { });
@@ -95,7 +96,7 @@ namespace Unboxed
             p.Peripherals.Add(Dev("1532", "00C0", "Razer Viper V3 Pro", "USB", "Mouse", "Keyboard", "HIDClass"));
             p.Peripherals.Add(Dev("1E71", "300E", "NZXT Kraken Elite", "USB", "HIDClass"));
             p.Peripherals.Add(Dev("1E71", "2019", "NZXT RGB & Fan Controller", "USB", "HIDClass"));
-            p.Peripherals.Add(Dev("05AC", "024F", "Varmilo Keyboard", "USB", "Keyboard", "HIDClass"));
+            p.Peripherals.Add(Dev("3151", "4002", "Varmilo Keyboard", "USB", "Keyboard", "HIDClass"));
             p.Peripherals.Add(Dev("0A12", "1004", "HK Onyx Studio 7", "Bluetooth", "AudioEndpoint", "Bluetooth"));
             return p;
         }
