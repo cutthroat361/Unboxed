@@ -13,14 +13,17 @@ From out of the box to fully working: one exe that looks at what is inside and p
 
 Works on existing PCs (update mode) and on fresh Windows installs. Needs internet.
 
+<p align="center"><img src="assets/screenshot.png" width="860" alt="Unboxed overview: PC tiles, an Update all button, a card for each device with its app and update status"></p>
+<p align="center"><sub>The overview with sample data</sub></p>
+
 ## Use it
 
 1. Download `Unboxed.exe` from [Releases](../../releases).
 2. Run it and accept the admin prompt. Windows may show "Windows protected your PC" because the exe is not code-signed yet: click **More info -> Run anyway**.
-3. It scans the PC (about 10-20 seconds) and shows a list. Recommended items are ticked.
-4. Press **Install selected**.
+3. It scans the PC (about 10-20 seconds) and shows a card for every device: its app and whether it is **Not installed**, has an **Update available** or is **Up to date** (asked from winget).
+4. Press **Update all**. A restore point is made first, then Windows Update drivers, then each app, with progress for every step.
 
-Dark mode: follows your Windows setting; switch it with the **Dark mode / Light mode** button at the top right (remembered for next time).
+Untick a device app on its card to skip it, click a popular app to add it, or see everything in one list on the **Apps** page. **Activity** shows the log, **Settings** has dark mode (remembered), the restore point, Windows Update drivers and a driver backup.
 
 Requires Windows 10 1903 or later / Windows 11. Nothing else, .NET Framework 4.8 is built into Windows.
 
@@ -45,7 +48,8 @@ Driver backups: `%ProgramData%\Unboxed\DriverBackup`
 
 1. **Scan** (WMI): PC maker and model, laptop or desktop, motherboard, CPU, GPUs (PCI vendor ID), every USB and Bluetooth device (USB vendor ID + product ID + the product name the device reports), and devices with driver errors.
 2. **Match** the scan against `catalog/catalog.json`.
-3. **Install**, in this order: restore point -> Windows Update drivers -> runtimes -> maker tools -> graphics -> chipset -> peripheral apps -> apps.
+3. **Check for updates**: one `winget list` shows which of the matched apps are installed, up to date or have a newer version.
+4. **Install**, in this order: restore point -> Windows Update drivers -> runtimes -> maker tools -> graphics -> chipset -> peripheral apps -> apps.
    Each package installs with **winget** if possible, then a **direct download** (https only, Authenticode signature and publisher checked), then by opening the **vendor's download page** (for vendors like AMD and ASUS that block direct downloads).
 
 ## Adding hardware (no new build needed)
@@ -85,7 +89,9 @@ Push a tag like `v0.1.0` -> the exe is attached to a GitHub Release.
 
 Local build (Windows, .NET SDK 8+): `dotnet build src/Unboxed/Unboxed.csproj -c Release -o out`
 
-## Known limits (v0.1)
+The window is WPF (part of .NET Framework 4.8, nothing to install). `Unboxed.exe /selftest <folder>` renders every screen with sample data to PNG files; the GitHub build runs it and puts the pictures and the build log on the `ci-screens` branch.
+
+## Known limits
 
 - Online only. A fresh install with no working network driver needs the network driver first (USB tether or a driver on a USB stick).
 - winget is needed for most packages. On a fresh install the tool tries to register App Installer; if that fails, update **App Installer** from the Microsoft Store.
