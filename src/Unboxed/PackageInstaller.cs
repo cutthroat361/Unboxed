@@ -90,9 +90,20 @@ namespace Unboxed
             var app = Describe.ShortAppName(pkg.Name);
             switch ((uint)code)
             {
-                case 0x8A150006: // the installer itself returned an error
+                case 0x8A150006: // the installer itself returned an error (often: its files are in use)
                 case 0x8A150101: // package in use
+                {
+                    var users = InstalledApps.ProcessesUsing(InstalledApps.InstallFolder(pkg.DetectName));
+                    if (users.Count > 0)
+                    {
+                        Log.Info("    Programs using " + app + " files: " + string.Join(", ", users));
+                        var list = users.Count == 1 ? users[0]
+                            : string.Join(", ", users.Take(users.Count - 1)) + " and " + users[users.Count - 1];
+                        return what + " - close " + list + " (" + (users.Count == 1 ? "it is" : "they are") +
+                               " using " + app + " files), then try again (" + Hex(code) + ")";
+                    }
                     return what + " - close " + app + " if it is open, then try again (" + Hex(code) + ")";
+                }
                 case 0x8A150102:
                     return what + " - another install was running, try again when it finishes (" + Hex(code) + ")";
                 case 0x8A150104:
