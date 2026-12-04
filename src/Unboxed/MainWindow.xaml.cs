@@ -510,7 +510,7 @@ namespace Unboxed
 
         private void OnClosing(object sender, CancelEventArgs e)
         {
-            if (!_m.IsRunning) return;
+            if (!_m.IsRunning || _demo) return;
             var answer = MessageBox.Show(this,
                 "Installs are still running. Closing now can leave a driver or app half installed.\n\nClose anyway?",
                 "Unboxed", MessageBoxButton.YesNo, MessageBoxImage.Warning);
