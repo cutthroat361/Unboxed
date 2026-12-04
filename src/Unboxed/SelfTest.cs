@@ -15,8 +15,27 @@ namespace Unboxed
     /// </summary>
     public static class SelfTest
     {
+        /// <summary>Set while the self-test runs: errors end the process instead of showing a message box.</summary>
+        public static string Folder { get; private set; }
+        private static string _current = "";
+
+        /// <summary>Writes the error next to the screenshots and ends the process (nobody is there to click a dialog).</summary>
+        public static void Fail(string message)
+        {
+            try { File.WriteAllText(Path.Combine(Folder ?? ".", "selftest-error.txt"), "While rendering '" + _current + "':\n" + message); } catch { }
+            Environment.Exit(3);
+        }
+
         public static int Run(string folder)
         {
+            Folder = Path.GetFullPath(folder);
+            // a stuck render must not hang the build
+            var watchdog = new System.Threading.Thread(() =>
+            {
+                System.Threading.Thread.Sleep(120000);
+                Fail("Timed out after 2 minutes.");
+            }) { IsBackground = true };
+            watchdog.Start();
             try
             {
                 Directory.CreateDirectory(folder);
@@ -40,13 +59,15 @@ namespace Unboxed
             catch (Exception ex)
             {
                 Log.Error("Self-test failed: " + ex);
-                try { File.WriteAllText(Path.Combine(folder, "selftest-error.txt"), ex.ToString()); } catch { }
+                try { File.WriteAllText(Path.Combine(folder, "selftest-error.txt"), "While rendering '" + _current + "':\n" + ex); } catch { }
                 return 3;
             }
         }
 
         private static void Shot(string folder, string name, bool dark, int width, int height, Action<MainWindow> setup)
         {
+            _current = name;
+            File.AppendAllText(Path.Combine(folder, "selftest-progress.txt"), name + Environment.NewLine);
             Palette.Apply(dark);
             var w = new MainWindow(true);
             var sys = Profile();

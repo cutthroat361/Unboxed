@@ -69,6 +69,11 @@ namespace Unboxed
             app.DispatcherUnhandledException += (s, e) =>
             {
                 Log.Error("Unexpected error: " + e.Exception);
+                if (SelfTest.Folder != null)
+                {
+                    SelfTest.Fail("Unhandled error in the window: " + e.Exception);
+                    return;
+                }
                 MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nDetails are in the log:\n" + Log.FilePath,
                     "Unboxed", MessageBoxButton.OK, MessageBoxImage.Warning);
                 e.Handled = true;

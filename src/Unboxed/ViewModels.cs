@@ -372,7 +372,8 @@ namespace Unboxed
         public bool RestartNeeded { get { return _restartNeeded; } set { Set(ref _restartNeeded, value); Raise("ShowRestart"); } }
         public bool ShowRestart { get { return _isRunDone && _restartNeeded; } }
         public bool CanStop { get { return _canStop; } set { Set(ref _canStop, value); } }
-        public bool ShowDetails { get { return _showDetails; } set { Set(ref _showDetails, value); } }
+        public bool ShowDetails { get { return _showDetails; } set { Set(ref _showDetails, value); Raise("DetailsLabel"); } }
+        public string DetailsLabel { get { return _showDetails ? "Hide details" : "Show details"; } }
 
         public bool IsDark
         {

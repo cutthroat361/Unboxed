@@ -286,7 +286,7 @@
                                                     <Viewbox Width="24" Height="24"><Path Style="{StaticResource Glyph}" Data="{Binding Icon}"/></Viewbox>
                                                 </Border>
                                                 <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Strong}" TextWrapping="Wrap"/>
                                                     <TextBlock Text="{Binding Kind}" Style="{StaticResource Small}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                             </Grid>
@@ -435,7 +435,7 @@
                     <ToggleButton Style="{StaticResource LinkToggle}" IsChecked="{Binding ShowDetails}" Margin="0,8,0,10" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Doc}"/></Viewbox>
-                            <TextBlock Text="Show details" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding DetailsLabel}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </ToggleButton>
                     <TextBox x:Name="DetailsBox" Style="{StaticResource LogBox}" Height="240"

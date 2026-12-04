@@ -42,8 +42,11 @@ namespace Unboxed
 
             NavOverview.IsChecked = true;
             _m.PropertyChanged += OnModelChanged;
-            Palette.Changed += OnPaletteChanged;
-            if (!demo) Log.LineWritten += OnLogLine;
+            if (!demo)
+            {
+                Palette.Changed += OnPaletteChanged;
+                Log.LineWritten += OnLogLine;
+            }
 
             SourceInitialized += (s, e) => Palette.ApplyWindowChrome(this);
             Loaded += (s, e) => { if (!_demo) StartScan(); };
