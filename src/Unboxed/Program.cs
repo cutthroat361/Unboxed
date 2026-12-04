@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Windows.Forms;
+using System.Windows;
 
 namespace Unboxed
 {
@@ -29,6 +28,14 @@ namespace Unboxed
 
             var flags = new HashSet<string>(args.Select(a => a.TrimStart('/', '-').ToLowerInvariant()));
 
+            // Renders every screen with sample data to PNG files and exits. Used by the GitHub build to check the UI.
+            if (flags.Contains("selftest"))
+            {
+                var at = Array.FindIndex(args, a => a.TrimStart('/', '-').Equals("selftest", StringComparison.OrdinalIgnoreCase));
+                var dir = at >= 0 && at + 1 < args.Length ? args[at + 1] : "screens";
+                return SelfTest.Run(dir);
+            }
+
             if (flags.Contains("auto") || flags.Contains("scan") || flags.Contains("help") || flags.Contains("?"))
             {
                 AttachConsole(-1); // show output when started from cmd / PowerShell
@@ -47,10 +54,26 @@ namespace Unboxed
                 return RunCommandLine(flags);
             }
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            var app = CreateApplication();
+            Palette.Apply(Palette.LoadDarkPreference());
+            app.Run(new MainWindow());
             return 0;
+        }
+
+        /// <summary>The WPF application with the shared styles (Styles.xaml) loaded.</summary>
+        public static Application CreateApplication()
+        {
+            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            var styles = (ResourceDictionary)Application.LoadComponent(new Uri("/Unboxed;component/Styles.xaml", UriKind.Relative));
+            app.Resources.MergedDictionaries.Add(styles);
+            app.DispatcherUnhandledException += (s, e) =>
+            {
+                Log.Error("Unexpected error: " + e.Exception);
+                MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nDetails are in the log:\n" + Log.FilePath,
+                    "Unboxed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                e.Handled = true;
+            };
+            return app;
         }
 
         private static int RunCommandLine(HashSet<string> flags)
@@ -116,7 +139,8 @@ namespace Unboxed
             foreach (var g in sys.Gpus)
                 Log.Info("GPU: " + g.Name + " [PCI " + g.PciVendor + "] driver " + g.DriverVersion);
             foreach (var m in sys.Memory)
-                Log.Info("RAM: " + m.PartNumber + " (" + m.Manufacturer + ")");
+                Log.Info("RAM: " + m.PartNumber + " (" + m.Manufacturer + ", " + (m.Capacity / 1073741824) + " GB" +
+                         (m.Speed > 0 ? ", " + m.Speed + " MT/s" : "") + ")");
             Log.Info("USB / Bluetooth devices: " + sys.Peripherals.Count);
             foreach (var d in sys.Peripherals)
                 Log.Info("  " + d + (d.Classes.Count > 0 ? " {" + string.Join(",", d.Classes) + "}" : ""));
@@ -130,32 +154,6 @@ namespace Unboxed
                 foreach (var p in sys.Problems)
                     Log.Warn("  " + p.Name + " - " + HardwareScanner.ErrorCodeText(p.ErrorCode) + " [" + p.InstanceId + "]");
             }
-        }
-
-        public static string Summary(SystemProfile sys)
-        {
-            var sb = new StringBuilder();
-            if (sys.IsWine)
-                sb.AppendLine("Running under Wine / CrossOver (macOS or Linux). Unboxed can only install drivers and apps on real Windows, so there is nothing to do here.");
-            else if (sys.IsVirtualMachine)
-                sb.AppendLine("Virtual machine: graphics, chipset and PC maker tools are skipped - install your VM's guest tools for those.");
-            sb.AppendLine("PC: " + (sys.Manufacturer + " " + sys.Model).Trim() + (sys.IsLaptop ? "  (laptop / tablet)" : "  (desktop)") +
-                          "     " + sys.OsCaption + " build " + sys.OsBuild);
-            sb.AppendLine("CPU: " + sys.CpuName + "     Board: " + (sys.BoardManufacturer + " " + sys.BoardProduct).Trim());
-            sb.AppendLine("GPU: " + (sys.Gpus.Count == 0 ? "none found" : string.Join(";  ", sys.Gpus.Select(g => g.Name))) +
-                          (sys.Memory.Count == 0 ? "" : "     RAM: " + sys.Memory.Count + "x " +
-                              string.Join(", ", sys.Memory.Select(m => m.PartNumber).Distinct())));
-
-            var named = sys.Peripherals.Where(d => !d.Name.StartsWith("Device ", StringComparison.Ordinal))
-                                       .Select(d => d.Name).Distinct().ToList();
-            sb.Append("Devices: " + sys.Peripherals.Count + " USB / Bluetooth");
-            if (named.Count > 0)
-                sb.Append(" (" + string.Join(", ", named.Take(6)) + (named.Count > 6 ? ", ..." : "") + ")");
-            sb.AppendLine();
-            sb.Append(sys.Problems.Count == 0
-                ? "Driver problems: none"
-                : "Driver problems: " + sys.Problems.Count + " device(s) - Windows Update drivers will try to fix them (details in the log)");
-            return sb.ToString();
         }
     }
 }

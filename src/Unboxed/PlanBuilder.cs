@@ -83,43 +83,46 @@ namespace Unboxed
             var match = (rule.Match ?? "").ToLowerInvariant();
             if (sys.IsVirtualMachine && match != "usb" && match != "always") return;
 
-            var hits = new List<string>(); // names that go into the reason text
-            switch ((rule.Match ?? "").ToLowerInvariant())
+            // (device key, name that goes into the reason text)
+            var hits = new List<KeyValuePair<string, string>>();
+            switch (match)
             {
                 case "always":
-                    hits.Add("");
+                    hits.Add(Hit("always", ""));
                     break;
 
                 case "system":
                     if (Rx(rule.VendorRegex, sys.Manufacturer) && Rx(rule.NameRegex, sys.Model))
-                        hits.Add((sys.Manufacturer + " " + sys.Model).Trim());
+                        hits.Add(Hit("system", (sys.Manufacturer + " " + sys.Model).Trim()));
                     break;
 
                 case "board":
                     if (Rx(rule.VendorRegex, sys.BoardManufacturer) && Rx(rule.NameRegex, sys.BoardProduct))
-                        hits.Add((sys.BoardManufacturer + " " + sys.BoardProduct).Trim());
+                        hits.Add(Hit("board", (sys.BoardManufacturer + " " + sys.BoardProduct).Trim()));
                     break;
 
                 case "cpu":
                     if (Rx(rule.VendorRegex, sys.CpuVendor) && Rx(rule.NameRegex, sys.CpuName))
-                        hits.Add(sys.CpuName);
+                        hits.Add(Hit("cpu", sys.CpuName));
                     break;
 
                 case "memory":
                     foreach (var m in sys.Memory)
                     {
+                        if (string.IsNullOrEmpty(m.PartNumber)) continue;
                         if (!Rx(rule.VendorRegex, m.Manufacturer) || !Rx(rule.NameRegex, m.PartNumber)) continue;
-                        hits.Add(m.PartNumber);
+                        hits.Add(Hit("memory", m.PartNumber));
                     }
                     break;
 
                 case "gpu":
-                    foreach (var gpu in sys.Gpus)
+                    for (var g = 0; g < sys.Gpus.Count; g++)
                     {
+                        var gpu = sys.Gpus[g];
                         if (!string.IsNullOrEmpty(rule.PciVendor) &&
                             !string.Equals(rule.PciVendor, gpu.PciVendor, StringComparison.OrdinalIgnoreCase)) continue;
                         if (!Rx(rule.NameRegex, gpu.Name)) continue;
-                        hits.Add(gpu.Name);
+                        hits.Add(Hit("gpu:" + g, gpu.Name));
                     }
                     break;
 
@@ -135,7 +138,7 @@ namespace Unboxed
                         if (isFallbackPass && (claimed.Contains(dev.Key) || claimed.Contains("vid:" + dev.Vid))) continue;
 
                         if (!isFallbackPass) { claimed.Add(dev.Key); claimed.Add("vid:" + dev.Vid); }
-                        hits.Add(dev.Name);
+                        hits.Add(Hit("usb:" + dev.Key, dev.Name));
                     }
                     break;
 
@@ -154,12 +157,18 @@ namespace Unboxed
             }
             if (!rule.Optional) item.Recommended = true;
 
-            foreach (var name in hits.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var hit in hits)
             {
-                var reason = string.IsNullOrEmpty(rule.Reason) ? name : rule.Reason.Replace("{name}", name);
+                item.DeviceKeys.Add(hit.Key);
+                var reason = string.IsNullOrEmpty(rule.Reason) ? hit.Value : rule.Reason.Replace("{name}", hit.Value);
                 if (!item.Reasons.Contains(reason, StringComparer.OrdinalIgnoreCase))
                     item.Reasons.Add(reason);
             }
+        }
+
+        private static KeyValuePair<string, string> Hit(string key, string name)
+        {
+            return new KeyValuePair<string, string>(key, name);
         }
 
         private static bool FormFactorOk(CatalogRule rule, SystemProfile sys)

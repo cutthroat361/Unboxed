@@ -19,6 +19,9 @@ namespace Unboxed
         public const string RemoteUrl = "https://raw.githubusercontent.com/cutthroat361/Unboxed/main/catalog/catalog.json";
         private const string EmbeddedName = "Unboxed.catalog.json";
 
+        /// <summary>Where the last catalog came from: "GitHub", "built-in copy" or "local file ...".</summary>
+        public static string LastSource { get; private set; }
+
         public static Catalog Load(bool allowRemote)
         {
             var local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "catalog.json");
@@ -72,6 +75,7 @@ namespace Unboxed
                     var c = (Catalog)ser.ReadObject(ms);
                     if (c == null || c.Packages == null || c.Rules == null)
                         throw new InvalidDataException("packages or rules missing");
+                    LastSource = source;
                     Log.Info("Catalog v" + c.Version + " (" + c.Updated + ") loaded from " + source + ": " +
                              c.Packages.Count + " packages, " + c.Rules.Count + " rules.");
                     return c;

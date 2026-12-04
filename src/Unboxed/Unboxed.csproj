@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <!-- WPF is part of .NET Framework 4.8, so this is still a single exe that needs nothing installed. -->
+    <UseWPF>true</UseWPF>
+    <StartupObject>Unboxed.Program</StartupObject>
     <!-- .NET Framework 4.8 ships with every Windows 10 (1903+) and Windows 11, so the exe runs with nothing else installed. -->
     <TargetFramework>net48</TargetFramework>
     <LangVersion>7.3</LangVersion>
@@ -9,7 +12,7 @@
     <RootNamespace>Unboxed</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Unboxed.ico</ApplicationIcon>
-    <Version>0.1.5</Version>
+    <Version>0.2.0</Version>
     <Product>Unboxed</Product>
     <Description>Detects the hardware in a Windows PC and installs the matching drivers and vendor software.</Description>
     <!-- Run as a 64-bit process on 64-bit Windows, so pnputil / System32 are not redirected. -->
@@ -21,10 +24,8 @@
 
   <ItemGroup>
     <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />
     <Reference Include="System.Runtime.Serialization" />
-    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +38,8 @@
     <EmbeddedResource Include="..\..\catalog\catalog.json" LogicalName="Unboxed.catalog.json" Link="catalog.json" />
     <!-- the window loads its icon from here so Windows gets the sharp 16/20/24 px versions -->
     <EmbeddedResource Include="Unboxed.ico" LogicalName="Unboxed.app.ico" />
+    <!-- sidebar logo -->
+    <EmbeddedResource Include="logo.png" LogicalName="Unboxed.logo.png" />
   </ItemGroup>
 
 </Project>

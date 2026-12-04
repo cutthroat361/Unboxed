@@ -1,0 +1,606 @@
+<Window x:Class="Unboxed.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Unboxed" Width="1280" Height="860" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window}"
+        Foreground="{DynamicResource Brush.Text}"
+        FontFamily="Segoe UI" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <!-- coloured status label: the kind comes from ItemVM.StatusKind -->
+        <DataTemplate x:Key="Pill">
+            <Border x:Name="B" CornerRadius="10" Padding="9,3" Background="{DynamicResource Pill.Neutral.Bg}">
+                <TextBlock x:Name="T" Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Pill.Neutral.Fg}"/>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding StatusKind}" Value="new">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.New.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.New.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="working">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.New.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.New.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="update">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Update.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Update.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="ok">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Ok.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Ok.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="done">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Ok.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Ok.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="failed">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Fail.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Fail.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="queued">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Muted.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Muted.Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="muted">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Muted.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Muted.Fg}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- one app on a device card: tick + name + status -->
+        <DataTemplate x:Key="AppLine">
+            <Grid Margin="0,5,0,5" ToolTip="{Binding Tip}" Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox Style="{StaticResource RoundCheck}" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
+                          Visibility="{Binding IsActionable, Converter={StaticResource BoolVis}}"
+                          AutomationProperties.Name="{Binding Name}">
+                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                </CheckBox>
+                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Brush.Text}"
+                           Visibility="{Binding NotActionable, Converter={StaticResource BoolVis}}"/>
+                <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource Pill}"
+                                Margin="10,0,0,0" VerticalAlignment="Center" Focusable="False"/>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="Root" Background="{DynamicResource Brush.Window}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= sidebar ================= -->
+        <Border Grid.Column="0" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.SidebarBorder}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="16,22,16,16">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,28">
+                    <Image x:Name="LogoImage" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="Unboxed" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Brush.TextStrong}"
+                               VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+
+                <Border DockPanel.Dock="Bottom" Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.CardBorder}"
+                        BorderThickness="1" CornerRadius="12" Padding="12,10">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Version}" Style="{StaticResource Small}" FontSize="12"/>
+                        <TextBlock Text="{Binding CatalogText}" FontSize="12" Foreground="{DynamicResource Pill.Ok.Fg}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel DockPanel.Dock="Top">
+                    <RadioButton x:Name="NavOverview" Style="{StaticResource Nav}" GroupName="nav" Tag="overview" Checked="OnNav">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="20" Height="20"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Home}"/></Viewbox>
+                            <TextBlock Text="Overview" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavApps" Style="{StaticResource Nav}" GroupName="nav" Tag="apps" Checked="OnNav">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="20" Height="20"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Apps}"/></Viewbox>
+                            <TextBlock Text="Apps" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavActivity" Style="{StaticResource Nav}" GroupName="nav" Tag="activity" Checked="OnNav">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="20" Height="20"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Activity}"/></Viewbox>
+                            <TextBlock Text="Activity" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="nav" Tag="settings" Checked="OnNav">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="20" Height="20"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Settings}"/></Viewbox>
+                            <TextBlock Text="Settings" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= pages ================= -->
+        <Grid x:Name="MainArea" Grid.Column="1" SizeChanged="OnMainSizeChanged">
+
+            <!-- ===== Overview ===== -->
+            <ScrollViewer x:Name="PageOverview" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="32,28,32,40">
+                    <Grid Margin="0,0,0,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource H1}"/>
+                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Sub}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Style="{StaticResource Btn}" Click="OnRescan" IsEnabled="{Binding CanRescan}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Refresh}"/></Viewbox>
+                                    <TextBlock Text="Rescan" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource BtnSquare}" Margin="10,0,0,0" Click="OnToggleTheme"
+                                    ToolTip="{Binding ThemeTip}" AutomationProperties.Name="{Binding ThemeTip}">
+                                <Grid>
+                                    <Viewbox Width="18" Height="18" Visibility="{Binding IsDark, Converter={StaticResource BoolVis}}">
+                                        <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Sun}"/>
+                                    </Viewbox>
+                                    <Viewbox Width="18" Height="18" Visibility="{Binding IsLight, Converter={StaticResource BoolVis}}">
+                                        <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Moon}"/>
+                                    </Viewbox>
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- scanning -->
+                    <Border Style="{StaticResource Card}" Padding="26,24" Visibility="{Binding IsScanning, Converter={StaticResource BoolVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="30" Height="30" VerticalAlignment="Top"><Ellipse Style="{StaticResource Spinner}"/></Viewbox>
+                            <StackPanel Margin="18,0,0,0">
+                                <TextBlock Text="Looking at your PC" Style="{StaticResource H2}"/>
+                                <TextBlock Text="Reading the hardware and everything plugged in or paired. This takes about 10-20 seconds."
+                                           Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- scan failed -->
+                    <Border Style="{StaticResource Notice}" Visibility="{Binding ScanFailed, Converter={StaticResource BoolVis}}">
+                        <TextBlock Foreground="{DynamicResource Brush.Warn.Text}" TextWrapping="Wrap"
+                                   Text="The scan stopped with an error. Details are on the Activity page. Press Rescan to try again."/>
+                    </Border>
+
+                    <!-- results -->
+                    <StackPanel Visibility="{Binding HasResults, Converter={StaticResource BoolVis}}">
+
+                        <Border Style="{StaticResource Notice}" Margin="0,0,0,18" Visibility="{Binding HasNotice, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding NoticeText}" Foreground="{DynamicResource Brush.Warn.Text}" TextWrapping="Wrap"/>
+                        </Border>
+
+                        <!-- spec tiles -->
+                        <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,-14,10" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="{Binding TileItemWidth}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,14,14" Padding="16,14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Brush.IconTile}"
+                                                    VerticalAlignment="Top" TextElement.Foreground="{DynamicResource Brush.AccentText}">
+                                                <Viewbox Width="22" Height="22"><Path Style="{StaticResource Glyph}" Data="{Binding Icon}"/></Viewbox>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource Caps}"/>
+                                                <TextBlock Text="{Binding Value}" Style="{StaticResource Strong}" Margin="0,2,0,0"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}"/>
+                                                <TextBlock Text="{Binding Sub}" Style="{StaticResource Small}" Margin="0,1,0,0"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Sub}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- update banner -->
+                        <Border Style="{StaticResource Banner}" Padding="22,20" Margin="0,0,0,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Style="{StaticResource Spinner}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                 Visibility="{Binding IsChecking, Converter={StaticResource BoolVis}}"/>
+                                        <TextBlock Text="{Binding BannerTitle}" FontSize="20" FontWeight="Bold"
+                                                   Foreground="{DynamicResource Brush.TextStrong}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding BannerText}" Foreground="{DynamicResource Brush.BannerText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    <WrapPanel Margin="0,14,0,0" Visibility="{Binding ShowAction, Converter={StaticResource BoolVis}}">
+                                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding RestorePoint}" Margin="0,0,22,6"
+                                                  Content="Restore point first" Foreground="{DynamicResource Brush.BannerText}"/>
+                                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WindowsUpdateDrivers}" Margin="0,0,22,6"
+                                                  Content="Windows Update drivers" Foreground="{DynamicResource Brush.BannerText}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource BtnPrimary}" VerticalAlignment="Center" Margin="18,0,0,0"
+                                        Click="OnUpdate" IsEnabled="{Binding CanAct}" Visibility="{Binding ShowAction, Converter={StaticResource BoolVis}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Viewbox Width="18" Height="18"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Download}" StrokeThickness="2.2"/></Viewbox>
+                                        <TextBlock Text="{Binding ActionText}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- devices with driver problems -->
+                        <Border Style="{StaticResource Notice}" Margin="0,0,0,16" Visibility="{Binding HasProblems, Converter={StaticResource BoolVis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Viewbox Width="20" Height="20" VerticalAlignment="Top" TextElement.Foreground="{DynamicResource Brush.Warn.Text}">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Alert}"/>
+                                </Viewbox>
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding ProblemsText}" Foreground="{DynamicResource Brush.Warn.Text}" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- device cards -->
+                        <Grid Margin="0,14,0,14">
+                            <TextBlock Text="Your devices" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding DevicesSummary}" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Devices}" Margin="0,0,-14,10" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="{Binding DeviceItemWidth}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,14,14" Padding="18,16">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="46" Height="46" CornerRadius="12" Background="{Binding TileBg}" TextElement.Foreground="{Binding TileFg}">
+                                                    <Viewbox Width="24" Height="24"><Path Style="{StaticResource Glyph}" Data="{Binding Icon}"/></Viewbox>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                    <TextBlock Text="{Binding Kind}" Style="{StaticResource Small}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Height="1" Background="{DynamicResource Brush.CardBorder}" Margin="0,14,0,8"/>
+                                            <ItemsControl ItemsSource="{Binding Apps}" ItemTemplate="{StaticResource AppLine}" Focusable="False"
+                                                          Visibility="{Binding HasApps, Converter={StaticResource BoolVis}}"/>
+                                            <Grid Margin="0,5,0,5" Visibility="{Binding NoApps, Converter={StaticResource BoolVis}}">
+                                                <TextBlock Text="Works without an app" FontSize="13" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+                                                <Border HorizontalAlignment="Right" CornerRadius="10" Padding="9,3" Background="{DynamicResource Pill.Muted.Bg}">
+                                                    <TextBlock Text="No app needed" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Pill.Muted.Fg}"/>
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- popular apps -->
+                        <StackPanel Visibility="{Binding HasApps, Converter={StaticResource BoolVis}}">
+                            <Grid Margin="0,14,0,14">
+                                <TextBlock Text="Popular apps" Style="{StaticResource H2}"/>
+                                <TextBlock Text="Click an app to add it to the update" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding IsSelected}" Margin="0,0,10,10"
+                                                      IsHitTestVisible="{Binding IsActionable}" Focusable="{Binding IsActionable}"
+                                                      ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Name}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.IconTile}">
+                                                    <TextBlock Text="{Binding Initial}" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource Brush.AccentText}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding ShortName}" FontWeight="SemiBold" Margin="10,0,10,0" VerticalAlignment="Center"/>
+                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Pill}" VerticalAlignment="Center" Focusable="False"/>
+                                            </StackPanel>
+                                        </ToggleButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== Updating (while installing and the summary after) ===== -->
+            <ScrollViewer x:Name="PageRun" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="32,28,32,40">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding RunTitle}" Style="{StaticResource H1}"/>
+                            <TextBlock Text="{Binding RunSubtitle}" Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Style="{StaticResource Btn}" Content="Stop after this step" Click="OnStop" IsEnabled="{Binding CanStop}"
+                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}"/>
+                            <Button Style="{StaticResource BtnPrimary}" Content="Restart now" Click="OnRestart" Margin="0,0,10,0"
+                                    Visibility="{Binding ShowRestart, Converter={StaticResource BoolVis}}"/>
+                            <Button Style="{StaticResource Btn}" Content="Back to overview" Click="OnBackToOverview"
+                                    Visibility="{Binding IsRunDone, Converter={StaticResource BoolVis}}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ProgressBar Style="{StaticResource Progress}" Value="{Binding RunProgress}" Margin="0,24,0,8"/>
+                    <TextBlock Text="{Binding RunCount}" Style="{StaticResource Small}" Margin="0,0,0,18"/>
+
+                    <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Card" Style="{StaticResource Card}" CornerRadius="14" Padding="16,14" Margin="0,0,0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="28" Height="28" VerticalAlignment="Center">
+                                            <Ellipse x:Name="Waiting" Stroke="{DynamicResource Brush.SwitchOff}" StrokeThickness="2"/>
+                                            <Viewbox x:Name="Running" Width="26" Height="26" Visibility="Collapsed"><Ellipse Style="{StaticResource Spinner}"/></Viewbox>
+                                            <Grid x:Name="Done" Visibility="Collapsed">
+                                                <Ellipse Fill="{DynamicResource Pill.Ok.Bg}"/>
+                                                <Viewbox Width="16" Height="16" TextElement.Foreground="{DynamicResource Pill.Ok.Fg}">
+                                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Check}" StrokeThickness="2.6"/>
+                                                </Viewbox>
+                                            </Grid>
+                                            <Grid x:Name="Failed" Visibility="Collapsed">
+                                                <Ellipse Fill="{DynamicResource Pill.Fail.Bg}"/>
+                                                <Viewbox Width="14" Height="14" TextElement.Foreground="{DynamicResource Pill.Fail.Fg}">
+                                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Close}" StrokeThickness="2.6"/>
+                                                </Viewbox>
+                                            </Grid>
+                                            <Grid x:Name="Skipped" Visibility="Collapsed">
+                                                <Ellipse Fill="{DynamicResource Pill.Muted.Bg}"/>
+                                                <Viewbox Width="14" Height="14" TextElement.Foreground="{DynamicResource Pill.Muted.Fg}">
+                                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Minus}" StrokeThickness="2.6"/>
+                                                </Viewbox>
+                                            </Grid>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Small}" TextTrimming="CharacterEllipsis"
+                                                       Margin="0,2,0,0" ToolTip="{Binding Detail}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="StateText" Grid.Column="2" Text="{Binding StateText}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Brush.Text2}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding StateKind}" Value="running">
+                                        <Setter TargetName="Card" Property="Background" Value="{DynamicResource Brush.Banner}"/>
+                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.BannerBorder}"/>
+                                        <Setter TargetName="Waiting" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Running" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource Brush.AccentText}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StateKind}" Value="done">
+                                        <Setter TargetName="Waiting" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Done" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource Pill.Ok.Fg}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StateKind}" Value="failed">
+                                        <Setter TargetName="Waiting" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Failed" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource Pill.Fail.Fg}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StateKind}" Value="skipped">
+                                        <Setter TargetName="Waiting" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Skipped" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ToggleButton Style="{StaticResource LinkToggle}" IsChecked="{Binding ShowDetails}" Margin="0,8,0,10" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Doc}"/></Viewbox>
+                            <TextBlock Text="Show details" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <TextBox x:Name="DetailsBox" Style="{StaticResource LogBox}" Height="240"
+                             Visibility="{Binding ShowDetails, Converter={StaticResource BoolVis}}"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== Apps: every suggestion in one list ===== -->
+            <ScrollViewer x:Name="PageApps" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="32,28,32,40">
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Apps" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="Every driver tool and app Unboxed suggests for this PC. Ticked ones are installed or updated when you press the button on Overview."/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Style="{StaticResource Btn}" Content="Tick recommended" Click="OnSelectRecommended"/>
+                            <Button Style="{StaticResource Btn}" Content="Clear" Click="OnSelectNone" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Nothing to show yet - the scan is still running." Style="{StaticResource Sub}" Margin="0,16,0,0"
+                               Visibility="{Binding NoGroups, Converter={StaticResource BoolVis}}"/>
+                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,18,0,0">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Caps}" Margin="4,0,0,8"/>
+                                    <Border Style="{StaticResource Card}" Padding="0">
+                                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="0,0,0,1" Padding="16,12" ToolTip="{Binding Tip}" Background="Transparent">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="34"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="150"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox Style="{StaticResource RoundCheck}" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
+                                                                      IsEnabled="{Binding IsActionable}" AutomationProperties.Name="{Binding Name}"/>
+                                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextStrong}" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Reason}" Style="{StaticResource Small}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding Method}" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+                                                            <ContentControl Grid.Column="3" Content="{Binding}" ContentTemplate="{StaticResource Pill}" VerticalAlignment="Center" Focusable="False"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== Activity: the log ===== -->
+            <Grid x:Name="PageActivity" Margin="32,28,32,32" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Activity" Style="{StaticResource H1}"/>
+                        <TextBlock x:Name="LogPathText" Style="{StaticResource Sub}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <Button Style="{StaticResource Btn}" Click="OnOpenLog">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="18" Height="18"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Doc}"/></Viewbox>
+                                <TextBlock Text="Open log file" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Btn}" Click="OnOpenLogFolder" Margin="10,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="18" Height="18"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Folder}"/></Viewbox>
+                                <TextBlock Text="Open folder" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <TextBox x:Name="LogBox" Grid.Row="1" Style="{StaticResource LogBox}" Margin="0,20,0,0"/>
+            </Grid>
+
+            <!-- ===== Settings ===== -->
+            <ScrollViewer x:Name="PageSettings" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="32,28,32,40" MaxWidth="820" HorizontalAlignment="Left">
+                    <TextBlock Text="Settings" Style="{StaticResource H1}" Margin="0,0,0,22"/>
+
+                    <TextBlock Text="APPEARANCE" Style="{StaticResource Caps}" Margin="4,0,0,8"/>
+                    <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,22">
+                        <Grid>
+                            <StackPanel Margin="0,0,70,0">
+                                <TextBlock Text="Dark mode" Style="{StaticResource Strong}"/>
+                                <TextBlock Text="Remembered for next time." Style="{StaticResource Small}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsDark}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Dark mode"/>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="WHEN UPDATING" Style="{StaticResource Caps}" Margin="4,0,0,8"/>
+                    <Border Style="{StaticResource Card}" Padding="20,4" Margin="0,0,0,22">
+                        <StackPanel>
+                            <Grid Margin="0,12">
+                                <StackPanel Margin="0,0,70,0">
+                                    <TextBlock Text="Create a restore point first" Style="{StaticResource Strong}"/>
+                                    <TextBlock Text="Lets you undo the changes from Windows' System Restore. Windows makes at most one a day." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding RestorePoint}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Create a restore point first"/>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource Brush.CardBorder}"/>
+                            <Grid Margin="0,12">
+                                <StackPanel Margin="0,0,70,0">
+                                    <TextBlock Text="Install drivers from Windows Update" Style="{StaticResource Strong}"/>
+                                    <TextBlock Text="Chipset, network, audio, touchpad and other drivers that have no vendor app." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WindowsUpdateDrivers}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Install drivers from Windows Update"/>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource Brush.CardBorder}"/>
+                            <Grid Margin="0,12">
+                                <StackPanel Margin="0,0,70,0">
+                                    <TextBlock Text="Back up the current drivers first" Style="{StaticResource Strong}"/>
+                                    <TextBlock x:Name="BackupHint" Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding BackupDrivers}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Back up the current drivers first"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="ABOUT" Style="{StaticResource Caps}" Margin="4,0,0,8"/>
+                    <Border Style="{StaticResource Card}" Padding="20,16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Strong}" Text="Unboxed"/>
+                            <TextBlock Text="{Binding Version}" Style="{StaticResource Small}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding CatalogText}" Style="{StaticResource Small}" Margin="0,2,0,12"/>
+                            <Button Style="{StaticResource BtnLink}" Click="OnOpenGitHub" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="github.com/cutthroat361/Unboxed" VerticalAlignment="Center"/>
+                                    <Viewbox Width="14" Height="14" Margin="6,0,0,0"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.External}"/></Viewbox>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

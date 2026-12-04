@@ -93,10 +93,12 @@ namespace Unboxed
                 p.BoardProduct = S(mo, "Product");
             }
 
-            foreach (var mo in Query("SELECT Name, Manufacturer FROM Win32_Processor"))
+            foreach (var mo in Query("SELECT Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor"))
             {
                 p.CpuName = S(mo, "Name");
                 p.CpuVendor = S(mo, "Manufacturer");
+                p.CpuCores += I(mo, "NumberOfCores");
+                p.CpuThreads += I(mo, "NumberOfLogicalProcessors");
             }
 
             foreach (var mo in Query("SELECT Caption, BuildNumber FROM Win32_OperatingSystem"))
@@ -118,11 +120,19 @@ namespace Unboxed
                 });
             }
 
-            foreach (var mo in Query("SELECT Manufacturer, PartNumber FROM Win32_PhysicalMemory"))
+            foreach (var mo in Query("SELECT Manufacturer, PartNumber, Capacity, Speed, ConfiguredClockSpeed FROM Win32_PhysicalMemory"))
             {
-                var part = S(mo, "PartNumber");
-                if (part.Length == 0) continue;
-                p.Memory.Add(new MemoryModule { Manufacturer = S(mo, "Manufacturer"), PartNumber = part });
+                long capacity;
+                long.TryParse(S(mo, "Capacity"), out capacity);
+                var speed = I(mo, "ConfiguredClockSpeed");
+                if (speed <= 0) speed = I(mo, "Speed");
+                p.Memory.Add(new MemoryModule
+                {
+                    Manufacturer = S(mo, "Manufacturer"),
+                    PartNumber = S(mo, "PartNumber"),
+                    Capacity = capacity,
+                    Speed = speed
+                });
             }
 
             ScanDevices(p);
@@ -177,6 +187,7 @@ namespace Unboxed
                     byKey[dev.Key] = dev;
                 }
                 if (cls.Length > 0) dev.Classes.Add(cls);
+                if (err != 45 && err != 24) dev.Present = true; // 45/24 = remembered but not connected now
 
                 // The parent USB device (no &MI_ interface part) carries the real product name
                 // in the "bus reported device description" property.
@@ -246,6 +257,12 @@ namespace Unboxed
                 Log.Warn("WMI query failed (" + wql + "): " + ex.Message);
             }
             return list;
+        }
+
+        private static int I(ManagementBaseObject mo, string prop)
+        {
+            int v;
+            return int.TryParse(S(mo, prop), out v) ? v : 0;
         }
 
         private static string S(ManagementBaseObject mo, string prop)

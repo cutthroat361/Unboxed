@@ -92,6 +92,8 @@ namespace Unboxed
         public string Pid;
         public string Name;
         public string Connection; // USB or Bluetooth
+        /// <summary>False for paired / remembered devices that are not connected right now.</summary>
+        public bool Present;
         public HashSet<string> Classes = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         public string Key { get { return Vid + ":" + Pid; } }
         public override string ToString() { return Name + " [" + Connection + " " + Key + "]"; }
@@ -108,6 +110,8 @@ namespace Unboxed
     {
         public string Manufacturer;
         public string PartNumber;
+        public long Capacity;  // bytes
+        public int Speed;      // MT/s, 0 when unknown
     }
 
     public class ProblemDevice
@@ -126,6 +130,8 @@ namespace Unboxed
         public string BoardProduct = "";
         public string CpuName = "";
         public string CpuVendor = "";
+        public int CpuCores;
+        public int CpuThreads;
         public string OsCaption = "";
         public string OsBuild = "";
         public bool IsLaptop;
@@ -141,6 +147,16 @@ namespace Unboxed
 
     // ---------- The install plan shown to the user ----------
 
+    /// <summary>What winget says about an installed app.</summary>
+    public enum UpdateState
+    {
+        Unknown,     // not checked (no winget, or the check failed)
+        Checking,
+        UpToDate,
+        Available,
+        NotTracked   // installed, but winget does not know it (vendor installer, own updater)
+    }
+
     public class PlanItem
     {
         public CatalogPackage Package;
@@ -148,6 +164,30 @@ namespace Unboxed
         public bool Recommended;
         public bool IsInstalled;
         public string Status = "";
+
+        /// <summary>
+        /// Which hardware the item was suggested for: "gpu:0", "cpu", "board", "system", "memory",
+        /// "usb:046D:0AF7", "always". The window uses it to put the app on the right device card.
+        /// </summary>
+        public HashSet<string> DeviceKeys = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+
+        public UpdateState Update = UpdateState.Unknown;
+        public string InstalledVersion;
+        public string AvailableVersion;
+
+        public bool HasWinget { get { return !string.IsNullOrEmpty(Package.Winget); } }
+
+        /// <summary>Ticked in the window once the update check has run (or failed).</summary>
+        public bool DefaultSelected
+        {
+            get
+            {
+                if (Update == UpdateState.Available) return true;
+                if (Update == UpdateState.Checking) return !IsInstalled && Recommended;
+                if (IsInstalled && (Update == UpdateState.UpToDate || Update == UpdateState.NotTracked)) return false;
+                return PreSelect;
+            }
+        }
 
         public string ReasonText { get { return string.Join("; ", Reasons); } }
 
