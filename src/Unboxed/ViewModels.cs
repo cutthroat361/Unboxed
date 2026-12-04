@@ -323,6 +323,8 @@ namespace Unboxed
         private double _runProgress;
         private bool _isRunning, _isRunDone, _restartNeeded, _canStop = true, _showDetails;
         private bool _isDark = true;
+        private bool _hasAppUpdate, _appUpdateBusy;
+        private string _appUpdateTitle = "", _appUpdateText = "", _appUpdateButton = "Update Unboxed";
 
         public string Title { get { return _title; } set { Set(ref _title, value); } }
         public string Subtitle { get { return _subtitle; } set { Set(ref _subtitle, value); } }
@@ -367,7 +369,7 @@ namespace Unboxed
         public string RunSubtitle { get { return _runSubtitle; } set { Set(ref _runSubtitle, value); } }
         public string RunCount { get { return _runCount; } set { Set(ref _runCount, value); } }
         public double RunProgress { get { return _runProgress; } set { Set(ref _runProgress, value); } }
-        public bool IsRunning { get { return _isRunning; } set { Set(ref _isRunning, value); } }
+        public bool IsRunning { get { return _isRunning; } set { Set(ref _isRunning, value); Raise("CanUpdateApp"); } }
         public bool IsRunDone { get { return _isRunDone; } set { Set(ref _isRunDone, value); Raise("ShowRestart"); } }
         public bool RestartNeeded { get { return _restartNeeded; } set { Set(ref _restartNeeded, value); Raise("ShowRestart"); } }
         public bool ShowRestart { get { return _isRunDone && _restartNeeded; } }
@@ -387,6 +389,16 @@ namespace Unboxed
         }
 
         public bool IsLight { get { return !_isDark; } }
+
+        // ---- updating Unboxed itself ----
+        public bool HasAppUpdate { get { return _hasAppUpdate; } set { Set(ref _hasAppUpdate, value); Raise("CanUpdateApp"); } }
+        public bool AppUpdateBusy { get { return _appUpdateBusy; } set { Set(ref _appUpdateBusy, value); Raise("CanUpdateApp"); Raise("CanCheckApp"); } }
+        public bool CanUpdateApp { get { return _hasAppUpdate && !_appUpdateBusy && !_isRunning; } }
+        public bool CanCheckApp { get { return !_appUpdateBusy; } }
+        public string AppUpdateTitle { get { return _appUpdateTitle; } set { Set(ref _appUpdateTitle, value); } }
+        public string AppUpdateButton { get { return _appUpdateButton; } set { Set(ref _appUpdateButton, value); } }
+        public string AppUpdateText { get { return _appUpdateText; } set { Set(ref _appUpdateText, value); Raise("HasAppUpdateText"); } }
+        public bool HasAppUpdateText { get { return !string.IsNullOrEmpty(_appUpdateText); } }
         public string ThemeTip { get { return _isDark ? "Switch to light mode" : "Switch to dark mode"; } }
     }
 }

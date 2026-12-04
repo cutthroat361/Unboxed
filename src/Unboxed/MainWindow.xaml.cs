@@ -24,6 +24,7 @@ namespace Unboxed
         private bool _runPageActive; // Overview shows the install progress / summary until "Back to overview"
         private int _scanId;
         private volatile bool _stop;
+        private AppRelease _newRelease;
 
         public MainWindow() : this(false) { }
 
@@ -49,7 +50,13 @@ namespace Unboxed
             }
 
             SourceInitialized += (s, e) => Palette.ApplyWindowChrome(this);
-            Loaded += (s, e) => { if (!_demo) StartScan(); };
+            if (!demo) AppUpdater.CleanupAfterUpdate();
+            Loaded += (s, e) =>
+            {
+                if (_demo) return;
+                StartScan();
+                CheckAppUpdate(false);
+            };
             Closing += OnClosing;
             Closed += (s, e) =>
             {
@@ -521,6 +528,74 @@ namespace Unboxed
                 return;
             }
             _stop = true;
+        }
+
+        // ---------------- updating Unboxed itself ----------------
+
+        private void OnCheckAppUpdate(object sender, RoutedEventArgs e)
+        {
+            CheckAppUpdate(true);
+        }
+
+        private async void CheckAppUpdate(bool manual)
+        {
+            if (_demo || _m.AppUpdateBusy) return;
+            _m.AppUpdateBusy = true;
+            if (manual) _m.AppUpdateText = "Checking GitHub...";
+            try
+            {
+                var release = await Task.Run(() => AppUpdater.FindNewer());
+                _newRelease = release;
+                if (release != null)
+                {
+                    _m.AppUpdateTitle = "Unboxed " + release.Version + " is available";
+                    _m.AppUpdateButton = "Update to " + release.Version;
+                    _m.AppUpdateText = "";
+                    _m.HasAppUpdate = true;
+                }
+                else
+                {
+                    _m.HasAppUpdate = false;
+                    _m.AppUpdateText = manual ? "You have the newest version." : "";
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Could not check for a newer Unboxed: " + ex.Message);
+                if (manual) _m.AppUpdateText = "Could not reach GitHub: " + ex.Message;
+            }
+            _m.AppUpdateBusy = false;
+        }
+
+        private async void OnUpdateApp(object sender, RoutedEventArgs e)
+        {
+            var release = _newRelease;
+            if (release == null || _demo || !_m.CanUpdateApp) return;
+            _m.AppUpdateBusy = true;
+            _m.AppUpdateButton = "Updating...";
+            _m.AppUpdateText = "Downloading 0%";
+            try
+            {
+                var exe = await Task.Run(() => AppUpdater.Install(release, pct =>
+                    Dispatcher.BeginInvoke(new Action(() => _m.AppUpdateText = "Downloading " + pct + "%"))));
+                _m.AppUpdateText = "Restarting...";
+                AppUpdater.Restart(exe);
+                Close();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Updating Unboxed failed: " + ex.Message);
+                _m.AppUpdateText = "Update failed: " + ex.Message;
+                _m.AppUpdateButton = "Try again";
+                _m.AppUpdateBusy = false;
+            }
+        }
+
+        private void OnAppReleaseNotes(object sender, RoutedEventArgs e)
+        {
+            Open(_newRelease != null && !string.IsNullOrEmpty(_newRelease.Page)
+                ? _newRelease.Page
+                : "https://github.com/cutthroat361/Unboxed/releases", null);
         }
 
         // ---------------- log ----------------

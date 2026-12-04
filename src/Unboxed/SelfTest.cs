@@ -49,7 +49,8 @@ namespace Unboxed
                 Shot(folder, "updating-light", false, 1280, 860, DemoRun);
                 Shot(folder, "done-dark", true, 1280, 860, DemoDone);
                 Shot(folder, "apps-dark", true, 1280, 1400, w => w.ShowPageForTest("apps"));
-                Shot(folder, "settings-dark", true, 1280, 860, w => w.ShowPageForTest("settings"));
+                Shot(folder, "settings-dark", true, 1280, 860, w => { AppUpdateDemo(w); w.ShowPageForTest("settings"); });
+                Shot(folder, "app-update-light", false, 1280, 860, AppUpdateDemo);
                 Shot(folder, "activity-light", false, 1280, 760, w => w.ShowPageForTest("activity"));
                 Shot(folder, "scanning-dark", true, 1280, 600, w => { w.Model.HasResults = false; w.Model.IsScanning = true; });
 
@@ -166,6 +167,13 @@ namespace Unboxed
                 item.Update = s[1] == null ? UpdateState.UpToDate : UpdateState.Available;
             }
             return plan;
+        }
+
+        private static void AppUpdateDemo(MainWindow w)
+        {
+            w.Model.AppUpdateTitle = "Unboxed 0.3.0 is available";
+            w.Model.AppUpdateButton = "Update to 0.3.0";
+            w.Model.HasAppUpdate = true;
         }
 
         private static void DemoRun(MainWindow w)

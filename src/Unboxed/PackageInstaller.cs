@@ -71,7 +71,7 @@ namespace Unboxed
                 if (code == WingetUpdateNotApplicable) return InstallResult.Success("Up to date");
                 if (code == WingetRebootToFinish) return new InstallResult { Ok = true, RebootNeeded = true, Status = "Updated - restart needed" };
                 if (code != WingetNoApplicationsFound)
-                    return InstallResult.Fail("Update failed (" + Hex(code) + ")");
+                    return InstallResult.Fail(Explain("Update failed", code, pkg));
                 // winget does not see it as installed - do a normal install instead.
             }
 
@@ -81,7 +81,27 @@ namespace Unboxed
             if (rc == WingetAlreadyInstalled || rc == WingetUpdateNotApplicable) return InstallResult.Success("Already installed");
             if (rc == WingetRebootToFinish) return new InstallResult { Ok = true, RebootNeeded = true, Status = "Installed - restart needed" };
             if (rc == WingetNoApplicationsFound) return InstallResult.Fail("Not found in winget (" + pkg.Winget + ")");
-            return InstallResult.Fail("Install failed (" + Hex(rc) + ")");
+            return InstallResult.Fail(Explain("Install failed", rc, pkg));
+        }
+
+        /// <summary>winget return codes that have a clear fix, in words.</summary>
+        private static string Explain(string what, int code, CatalogPackage pkg)
+        {
+            var app = Describe.ShortAppName(pkg.Name);
+            switch ((uint)code)
+            {
+                case 0x8A150006: // the installer itself returned an error
+                case 0x8A150101: // package in use
+                    return what + " - close " + app + " if it is open, then try again (" + Hex(code) + ")";
+                case 0x8A150102:
+                    return what + " - another install was running, try again when it finishes (" + Hex(code) + ")";
+                case 0x8A150104:
+                    return what + " - not enough free disk space (" + Hex(code) + ")";
+                case 0x8A150011:
+                    return what + " - the download did not match its checksum, try again later (" + Hex(code) + ")";
+                default:
+                    return what + " (" + Hex(code) + ")";
+            }
         }
 
         private static int RunWinget(string winget, string args)

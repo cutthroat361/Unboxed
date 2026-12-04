@@ -91,6 +91,20 @@
                 <Border DockPanel.Dock="Bottom" Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.CardBorder}"
                         BorderThickness="1" CornerRadius="12" Padding="12,10">
                     <StackPanel>
+                        <!-- a newer Unboxed on GitHub -->
+                        <StackPanel Margin="0,0,0,12" Visibility="{Binding HasAppUpdate, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding AppUpdateTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextStrong}" TextWrapping="Wrap"/>
+                            <Button Style="{StaticResource BtnPrimary}" Height="34" Padding="12,0" FontSize="13" Margin="0,8,0,0"
+                                    Click="OnUpdateApp" IsEnabled="{Binding CanUpdateApp}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="15" Height="15"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Download}" StrokeThickness="2.2"/></Viewbox>
+                                    <TextBlock Text="{Binding AppUpdateButton}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding AppUpdateText}" Style="{StaticResource Small}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding HasAppUpdateText, Converter={StaticResource BoolVis}}"/>
+                            <Button Style="{StaticResource BtnLink}" Content="What's new" FontSize="12" Click="OnAppReleaseNotes" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                        </StackPanel>
                         <TextBlock Text="{Binding Version}" Style="{StaticResource Small}" FontSize="12"/>
                         <TextBlock Text="{Binding CatalogText}" FontSize="12" Foreground="{DynamicResource Pill.Ok.Fg}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
@@ -586,9 +600,36 @@
                     <TextBlock Text="ABOUT" Style="{StaticResource Caps}" Margin="4,0,0,8"/>
                     <Border Style="{StaticResource Card}" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Strong}" Text="Unboxed"/>
-                            <TextBlock Text="{Binding Version}" Style="{StaticResource Small}" Margin="0,2,0,0"/>
-                            <TextBlock Text="{Binding CatalogText}" Style="{StaticResource Small}" Margin="0,2,0,12"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Strong}" Text="Unboxed"/>
+                                    <TextBlock Text="{Binding Version}" Style="{StaticResource Small}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding CatalogText}" Style="{StaticResource Small}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding AppUpdateText}" Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                               Visibility="{Binding HasAppUpdateText, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                                    <Button Style="{StaticResource BtnPrimary}" Height="40" Padding="18,0" FontSize="14" Margin="0,0,10,0"
+                                            Click="OnUpdateApp" IsEnabled="{Binding CanUpdateApp}"
+                                            Visibility="{Binding HasAppUpdate, Converter={StaticResource BoolVis}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Download}" StrokeThickness="2.2"/></Viewbox>
+                                            <TextBlock Text="{Binding AppUpdateButton}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource Btn}" Click="OnCheckAppUpdate" IsEnabled="{Binding CanCheckApp}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Refresh}"/></Viewbox>
+                                            <TextBlock Text="Check for updates" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <Border Height="12"/>
                             <Button Style="{StaticResource BtnLink}" Click="OnOpenGitHub" HorizontalAlignment="Left">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="github.com/cutthroat361/Unboxed" VerticalAlignment="Center"/>
