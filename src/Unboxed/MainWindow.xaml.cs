@@ -175,6 +175,7 @@ namespace Unboxed
             _runPageActive = false;
             GoToOverview();
             _m.IsScanning = true;
+            _m.Subtitle = "Scanning...";
             _m.HasResults = false;
             _m.ScanFailed = false;
             _m.CanRescan = false;

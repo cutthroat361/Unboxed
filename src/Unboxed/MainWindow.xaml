@@ -354,7 +354,7 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                             <Button Style="{StaticResource Btn}" Content="Stop after this step" Click="OnStop" IsEnabled="{Binding CanStop}"
                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}"/>
-                            <Button Style="{StaticResource BtnPrimary}" Content="Restart now" Click="OnRestart" Margin="0,0,10,0"
+                            <Button Style="{StaticResource BtnPrimary}" Content="Restart now" Click="OnRestart" Margin="0,0,10,0" Height="40" Padding="18,0"
                                     Visibility="{Binding ShowRestart, Converter={StaticResource BoolVis}}"/>
                             <Button Style="{StaticResource Btn}" Content="Back to overview" Click="OnBackToOverview"
                                     Visibility="{Binding IsRunDone, Converter={StaticResource BoolVis}}"/>
@@ -478,7 +478,7 @@
                                                                 <ColumnDefinition Width="34"/>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="150"/>
-                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="140"/>
                                                             </Grid.ColumnDefinitions>
                                                             <CheckBox Style="{StaticResource RoundCheck}" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
                                                                       IsEnabled="{Binding IsActionable}" AutomationProperties.Name="{Binding Name}"/>
@@ -487,7 +487,7 @@
                                                                 <TextBlock Text="{Binding Reason}" Style="{StaticResource Small}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="2" Text="{Binding Method}" Style="{StaticResource Small}" VerticalAlignment="Center"/>
-                                                            <ContentControl Grid.Column="3" Content="{Binding}" ContentTemplate="{StaticResource Pill}" VerticalAlignment="Center" Focusable="False"/>
+                                                            <ContentControl Grid.Column="3" Content="{Binding}" ContentTemplate="{StaticResource Pill}" VerticalAlignment="Center" HorizontalAlignment="Right" Focusable="False"/>
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
