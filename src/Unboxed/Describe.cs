@@ -52,6 +52,10 @@ namespace Unboxed
         /// <summary>What to call this PC: the maker's model, or the motherboard for self-built PCs.</summary>
         public static string PcName(SystemProfile sys)
         {
+            // self-built PCs: Windows reports "B650 MB B650 AORUS ELITE AX ICE" - the board name says it better
+            if (!sys.IsLaptop && !IsJunk(sys.BoardProduct) &&
+                (sys.Model ?? "").IndexOf(sys.BoardProduct, StringComparison.OrdinalIgnoreCase) >= 0)
+                return (Brand(sys.BoardManufacturer) + " " + sys.BoardProduct).Trim();
             if (!IsJunk(sys.Model) && !IsJunk(sys.Manufacturer) && !Regex.IsMatch(sys.Model, @"^\s*$"))
             {
                 var brand = Brand(sys.Manufacturer);

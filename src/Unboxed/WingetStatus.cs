@@ -94,6 +94,7 @@ namespace Unboxed
                 if (found == null)
                 {
                     item.Update = item.IsInstalled ? UpdateState.NotTracked : UpdateState.Unknown;
+                    if (item.IsInstalled) LogNearMatches(item, rows);
                     continue;
                 }
 
@@ -106,6 +107,20 @@ namespace Unboxed
             }
         }
 
+        /// <summary>
+        /// Installed but not found under our id: log the rows that look related, so the catalog id can be fixed
+        /// (winget sometimes lists an app under another id, e.g. "Google.Chrome.EXE").
+        /// </summary>
+        private static void LogNearMatches(PlanItem item, List<string> rows)
+        {
+            var id = item.Package.Winget;
+            var dot = id.IndexOf('.');
+            var hint = dot > 0 ? id.Substring(0, dot) : (item.Package.DetectName ?? id);
+            var near = rows.Where(r => r.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0).Take(3).ToList();
+            Log.Info("  " + item.Package.Name + ": installed, but winget does not list it as " + id +
+                     (near.Count == 0 ? "" : " - rows with '" + hint + "': " + string.Join(" | ", near.Select(r => Regex.Replace(r.Trim(), @"\s{2,}", " ")))));
+        }
+
         /// <summary>Reads one table row if it is the row of the given id; otherwise null.</summary>
         public static WingetEntry Match(string line, string id)
         {
@@ -115,6 +130,8 @@ namespace Unboxed
             {
                 var t = tokens[i];
                 if (string.Equals(t, id, StringComparison.OrdinalIgnoreCase)) { at = i; break; }
+                // newer variants of the same package: "Google.Chrome" -> "Google.Chrome.EXE"
+                if (t.StartsWith(id + ".", StringComparison.OrdinalIgnoreCase)) { at = i; break; }
                 // narrow tables cut long ids: "RazerInc.RazerInstaller.Syn…"
                 if (t.Length > 6 && t[t.Length - 1] == Ellipsis &&
                     id.StartsWith(t.Substring(0, t.Length - 1), StringComparison.OrdinalIgnoreCase)) { at = i; break; }
