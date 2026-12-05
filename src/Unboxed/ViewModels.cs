@@ -309,7 +309,7 @@ namespace Unboxed
 
         public string FixText
         {
-            get { return ShowFix ? BlockerList + (_blockers.Count == 1 ? " is" : " are") + " using " + AppName + " files." : ""; }
+            get { return ShowFix ? "Unboxed can close " + (_blockers.Count == 1 ? "it" : "them") + " for you and try again." : ""; }
         }
 
         public string FixButton
