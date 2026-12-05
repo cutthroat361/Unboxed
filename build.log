@@ -1,0 +1,24 @@
+  Determining projects to restore...
+  Restored D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj (in 4.84 sec).
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(35,55): warning CS0649: Field 'AppUpdater.GhAsset.Name' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(37,53): warning CS0649: Field 'AppUpdater.GhAsset.Size' is never assigned to, and will always have its default value 0 [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(44,54): warning CS0649: Field 'AppUpdater.GhRelease.Draft' is never assigned to, and will always have its default value false [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(45,59): warning CS0649: Field 'AppUpdater.GhRelease.Page' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(43,59): warning CS0649: Field 'AppUpdater.GhRelease.Tag' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(46,64): warning CS0649: Field 'AppUpdater.GhRelease.Assets' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(36,71): warning CS0649: Field 'AppUpdater.GhAsset.Url' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+  Unboxed -> D:\a\Unboxed\Unboxed\out\Unboxed.exe
+
+Build succeeded.
+
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(35,55): warning CS0649: Field 'AppUpdater.GhAsset.Name' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(37,53): warning CS0649: Field 'AppUpdater.GhAsset.Size' is never assigned to, and will always have its default value 0 [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(44,54): warning CS0649: Field 'AppUpdater.GhRelease.Draft' is never assigned to, and will always have its default value false [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(45,59): warning CS0649: Field 'AppUpdater.GhRelease.Page' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(43,59): warning CS0649: Field 'AppUpdater.GhRelease.Tag' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(46,64): warning CS0649: Field 'AppUpdater.GhRelease.Assets' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+D:\a\Unboxed\Unboxed\src\Unboxed\AppUpdater.cs(36,71): warning CS0649: Field 'AppUpdater.GhAsset.Url' is never assigned to, and will always have its default value null [D:\a\Unboxed\Unboxed\src\Unboxed\Unboxed.csproj]
+    7 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:11.97
