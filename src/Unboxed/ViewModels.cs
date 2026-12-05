@@ -279,10 +279,67 @@ namespace Unboxed
                 Raise("StateKind");
                 Raise("StateText");
                 Raise("IsFinished");
+                RaiseFix();
             }
         }
 
         public bool IsFinished { get { return _state == StepState.Done || _state == StepState.Failed || _state == StepState.Skipped; } }
+
+        // ---- "these programs are using the files": offer to close them and retry ----
+        private List<string> _blockers;
+        private bool _confirming, _canFix = true;
+
+        public List<string> Blockers
+        {
+            get { return _blockers; }
+            set { _blockers = value; Confirming = false; RaiseFix(); }
+        }
+
+        /// <summary>False while another install or retry is running.</summary>
+        public bool CanFix { get { return _canFix; } set { _canFix = value; RaiseFix(); } }
+
+        public bool Confirming { get { return _confirming; } set { _confirming = value; RaiseFix(); } }
+
+        public bool ShowFix { get { return _state == StepState.Failed && _blockers != null && _blockers.Count > 0; } }
+        public bool ShowOffer { get { return ShowFix && !_confirming; } }
+        public bool ShowConfirm { get { return ShowFix && _confirming; } }
+
+        private string BlockerList { get { return FileLocks.Join(_blockers); } }
+        private string AppName { get { return Item != null ? Item.ShortName : Title; } }
+
+        public string FixText
+        {
+            get { return ShowFix ? BlockerList + (_blockers.Count == 1 ? " is" : " are") + " using " + AppName + " files." : ""; }
+        }
+
+        public string FixButton
+        {
+            get { return ShowFix ? (_blockers.Count == 1 ? "Close " + _blockers[0] + " and retry" : "Close them and retry") : ""; }
+        }
+
+        public string ConfirmText
+        {
+            get
+            {
+                return ShowFix
+                    ? "Save your work first. Unboxed closes " + BlockerList + ", " + (Item != null && Item.Item.IsInstalled ? "updates " : "installs ") +
+                      AppName + ", then opens " + (_blockers.Count == 1 ? "it" : "them") + " again."
+                    : "";
+            }
+        }
+
+        private void RaiseFix()
+        {
+            Raise("Blockers");
+            Raise("CanFix");
+            Raise("Confirming");
+            Raise("ShowFix");
+            Raise("ShowOffer");
+            Raise("ShowConfirm");
+            Raise("FixText");
+            Raise("FixButton");
+            Raise("ConfirmText");
+        }
 
         /// <summary>waiting, running, done, failed, skipped</summary>
         public string StateKind { get { return _state.ToString().ToLowerInvariant(); } }

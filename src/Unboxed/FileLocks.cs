@@ -5,23 +5,64 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 
 namespace Unboxed
 {
+    /// <summary>A running program that keeps an app's files in use.</summary>
+    public class LockHolder
+    {
+        public string Name;
+        public int Pid;
+        public long StartTime;   // FILETIME (UTC) from Restart Manager, 0 when unknown
+        public string Exe;       // full path, used to open it again afterwards
+        public bool IsService;
+    }
+
     /// <summary>
-    /// Which running programs keep an app's files in use, so an installer cannot replace them.
-    /// Uses the Windows Restart Manager (the same thing installers use for "close these apps first"):
-    /// it sees 64- and 32-bit programs and services. Falls back to reading loaded modules.
+    /// Which running programs keep an app's files in use, so an installer cannot replace them, and closing them.
+    /// Uses the Windows Restart Manager (what installers use for "close these apps first"): it sees 64- and
+    /// 32-bit programs and services, and can ask programs to close properly. Falls back to reading loaded modules.
     /// </summary>
     public static class FileLocks
     {
         private const int MaxFiles = 4000;
 
-        /// <summary>Friendly names of programs using .dll / .exe / .ax / .json files in these folders.</summary>
+        /// <summary>The install folder of a package plus its catalog lockFolders.</summary>
+        public static List<string> FoldersOf(CatalogPackage pkg)
+        {
+            var folders = new List<string> { InstalledApps.InstallFolder(pkg.DetectName) };
+            if (pkg.LockFolders != null)
+                folders.AddRange(pkg.LockFolders.Select(f => Environment.ExpandEnvironmentVariables(f ?? "")));
+            return folders.Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>Friendly names of the programs using files in these folders.</summary>
         public static List<string> ProgramsUsing(IEnumerable<string> folders)
         {
+            return Names(Find(folders));
+        }
+
+        public static List<string> Names(IEnumerable<LockHolder> holders)
+        {
+            var names = new List<string>();
+            foreach (var h in holders)
+                if (!names.Contains(h.Name, StringComparer.OrdinalIgnoreCase)) names.Add(h.Name);
+            return names;
+        }
+
+        /// <summary>"Google Chrome", "Google Chrome and NZXT CAM", "A, B and C".</summary>
+        public static string Join(List<string> names)
+        {
+            if (names == null || names.Count == 0) return "";
+            if (names.Count == 1) return names[0];
+            return string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
+        }
+
+        public static List<LockHolder> Find(IEnumerable<string> folders)
+        {
             var dirs = folders.Where(f => !string.IsNullOrEmpty(f) && Directory.Exists(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            if (dirs.Count == 0) return new List<string>();
+            if (dirs.Count == 0) return new List<LockHolder>();
 
             var files = new List<string>();
             foreach (var d in dirs)
@@ -42,21 +83,129 @@ namespace Unboxed
                 if (files.Count >= MaxFiles) break;
             }
 
+            List<LockHolder> holders;
             try
             {
-                return ViaRestartManager(files);
+                holders = ViaRestartManager(files);
             }
             catch (Exception ex)
             {
                 Log.Warn("    Restart Manager check failed (" + ex.Message + "), reading loaded modules instead.");
-                return ViaModules(dirs);
+                holders = ViaModules(dirs);
+            }
+            foreach (var h in holders)
+                Log.Info("    In use by: " + h.Name + (h.Exe != null ? " (" + Path.GetFileName(h.Exe) + ", pid " + h.Pid + ")" : " (pid " + h.Pid + ")") +
+                         (h.IsService ? " [service]" : ""));
+            return holders;
+        }
+
+        /// <summary>
+        /// Asks the programs to close (like Windows does at sign-out), then ends the ones still running.
+        /// Services are left alone. Returns the program files to open again afterwards.
+        /// </summary>
+        public static List<string> Close(List<LockHolder> holders)
+        {
+            var apps = holders.Where(h => !h.IsService && h.Pid > 0).ToList();
+            var reopen = apps.Select(h => h.Exe).Where(e => !string.IsNullOrEmpty(e))
+                             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (apps.Count == 0) return reopen;
+            Log.Info("Closing " + Join(Names(apps)) + "...");
+
+            // 1. the proper way: Restart Manager sends them the same "please close" as a Windows sign-out
+            var ids = apps.Where(h => h.StartTime != 0).Select(h => new RmUniqueProcess
+            {
+                ProcessId = h.Pid,
+                ProcessStartTime = new System.Runtime.InteropServices.ComTypes.FILETIME
+                {
+                    dwLowDateTime = (int)(h.StartTime & 0xFFFFFFFF),
+                    dwHighDateTime = (int)(h.StartTime >> 32)
+                }
+            }).ToArray();
+            if (ids.Length > 0)
+            {
+                try
+                {
+                    uint session;
+                    if (RmStartSession(out session, 0, new StringBuilder(64)) == 0)
+                    {
+                        try
+                        {
+                            if (RmRegisterResources(session, 0, null, (uint)ids.Length, ids, 0, null) == 0)
+                            {
+                                var rc = RmShutdown(session, 0, IntPtr.Zero);
+                                if (rc != 0) Log.Info("    Not every program closed on request (Restart Manager " + rc + ").");
+                            }
+                        }
+                        finally
+                        {
+                            RmEndSession(session);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("    Restart Manager could not close them: " + ex.Message);
+                }
+            }
+
+            // 2. whatever is still running: close its window, then end it
+            foreach (var h in apps)
+            {
+                try
+                {
+                    using (var p = Process.GetProcessById(h.Pid))
+                    {
+                        if (p.HasExited) continue;
+                        if (h.StartTime != 0 && Math.Abs(p.StartTime.ToFileTime() - h.StartTime) > 10000) continue; // pid reused
+                        p.CloseMainWindow();
+                        if (!p.WaitForExit(5000))
+                        {
+                            Log.Info("    " + h.Name + " (pid " + h.Pid + ") did not close - ending it.");
+                            p.Kill();
+                            p.WaitForExit(5000);
+                        }
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    // already gone
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("    Could not close " + h.Name + ": " + ex.Message);
+                }
+            }
+            Thread.Sleep(1500); // let Windows release the files
+            return reopen;
+        }
+
+        /// <summary>
+        /// Opens programs again as the signed-in user, not as administrator: explorer.exe (which runs without admin
+        /// rights) starts them.
+        /// </summary>
+        public static void Reopen(List<string> exes)
+        {
+            if (exes == null) return;
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            foreach (var exe in exes)
+            {
+                try
+                {
+                    if (!File.Exists(exe)) continue;
+                    Process.Start(new ProcessStartInfo(explorer, "\"" + exe + "\"") { UseShellExecute = false });
+                    Log.Info("Opened again: " + exe);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("Could not open " + exe + " again: " + ex.Message);
+                }
             }
         }
 
         // ---------------- Restart Manager ----------------
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct RmUniqueProcess
+        internal struct RmUniqueProcess
         {
             public int ProcessId;
             public System.Runtime.InteropServices.ComTypes.FILETIME ProcessStartTime;
@@ -88,12 +237,15 @@ namespace Unboxed
         private static extern int RmGetList(uint sessionHandle, out uint procInfoNeeded, ref uint procInfo,
             [In, Out] RmProcessInfo[] affectedApps, ref uint rebootReasons);
 
+        [DllImport("rstrtmgr.dll")]
+        private static extern int RmShutdown(uint sessionHandle, uint actionFlags, IntPtr statusCallback);
+
         private const int ErrorMoreData = 234;
 
-        private static List<string> ViaRestartManager(List<string> files)
+        private static List<LockHolder> ViaRestartManager(List<string> files)
         {
-            var names = new List<string>();
-            if (files.Count == 0) return names;
+            var holders = new List<LockHolder>();
+            if (files.Count == 0) return holders;
 
             uint session;
             var rc = RmStartSession(out session, 0, new StringBuilder(64));
@@ -123,24 +275,28 @@ namespace Unboxed
                     var name = (p.AppName ?? "").Trim();
                     if (name.Length == 0) name = (p.ServiceShortName ?? "").Trim();
                     if (name.Length == 0) name = "process " + p.Process.ProcessId;
-                    var exe = ExeName(p.Process.ProcessId);
-                    Log.Info("    In use by: " + name + (exe != null ? " (" + exe + ", pid " + p.Process.ProcessId + ")" : "") +
-                             (p.ApplicationType == 3 ? " [service]" : ""));
-                    if (!names.Contains(name, StringComparer.OrdinalIgnoreCase)) names.Add(name);
+                    holders.Add(new LockHolder
+                    {
+                        Name = name,
+                        Pid = p.Process.ProcessId,
+                        StartTime = ((long)(uint)p.Process.ProcessStartTime.dwHighDateTime << 32) | (uint)p.Process.ProcessStartTime.dwLowDateTime,
+                        Exe = ExePath(p.Process.ProcessId),
+                        IsService = p.ApplicationType == 3
+                    });
                 }
             }
             finally
             {
                 RmEndSession(session);
             }
-            return names;
+            return holders;
         }
 
-        private static string ExeName(int pid)
+        private static string ExePath(int pid)
         {
             try
             {
-                using (var p = Process.GetProcessById(pid)) return p.ProcessName + ".exe";
+                using (var p = Process.GetProcessById(pid)) return p.MainModule.FileName;
             }
             catch
             {
@@ -150,9 +306,9 @@ namespace Unboxed
 
         // ---------------- fallback: loaded modules (64-bit programs only) ----------------
 
-        private static List<string> ViaModules(List<string> dirs)
+        private static List<LockHolder> ViaModules(List<string> dirs)
         {
-            var names = new List<string>();
+            var holders = new List<LockHolder>();
             var prefixes = dirs.Select(d => d.TrimEnd('\\') + "\\").ToList();
             var self = Process.GetCurrentProcess().Id;
             foreach (var p in Process.GetProcesses())
@@ -167,12 +323,15 @@ namespace Unboxed
                         if (file != null && prefixes.Any(x => file.StartsWith(x, StringComparison.OrdinalIgnoreCase))) { uses = true; break; }
                     }
                     if (!uses) continue;
-                    string friendly = null;
-                    try { friendly = p.MainModule.FileVersionInfo.FileDescription; } catch { }
+                    string friendly = null, exe = null;
+                    try
+                    {
+                        exe = p.MainModule.FileName;
+                        friendly = p.MainModule.FileVersionInfo.FileDescription;
+                    }
+                    catch { }
                     if (string.IsNullOrWhiteSpace(friendly)) friendly = p.ProcessName;
-                    friendly = friendly.Trim();
-                    Log.Info("    In use by: " + friendly + " (" + p.ProcessName + ".exe, pid " + p.Id + ")");
-                    if (!names.Contains(friendly, StringComparer.OrdinalIgnoreCase)) names.Add(friendly);
+                    holders.Add(new LockHolder { Name = friendly.Trim(), Pid = p.Id, Exe = exe });
                 }
                 catch
                 {
@@ -183,7 +342,7 @@ namespace Unboxed
                     p.Dispose();
                 }
             }
-            return names;
+            return holders;
         }
     }
 }

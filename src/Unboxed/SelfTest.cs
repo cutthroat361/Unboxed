@@ -49,7 +49,8 @@ namespace Unboxed
                 Shot(folder, "overview-narrow", true, 920, 2300, w => { });
                 Shot(folder, "updating-dark", true, 1280, 860, DemoRun);
                 Shot(folder, "updating-light", false, 1280, 860, DemoRun);
-                Shot(folder, "done-dark", true, 1280, 860, DemoDone);
+                Shot(folder, "done-dark", true, 1280, 860, w => DemoDone(w, false));
+                Shot(folder, "confirm-close-light", false, 1280, 860, w => DemoDone(w, true));
                 Shot(folder, "apps-dark", true, 1280, 1400, w => w.ShowPageForTest("apps"));
                 Shot(folder, "settings-dark", true, 1280, 860, w => { AppUpdateDemo(w); w.ShowPageForTest("settings"); });
                 Shot(folder, "app-update-light", false, 1280, 860, AppUpdateDemo);
@@ -317,7 +318,7 @@ namespace Unboxed
             w.Model.ShowDetails = true;
         }
 
-        private static void DemoDone(MainWindow w)
+        private static void DemoDone(MainWindow w, bool confirming)
         {
             var chosen = w.Model.Devices.SelectMany(d => d.Apps).Concat(w.Model.Apps)
                 .Where(v => v.WillRun).Select(v => v.Item).Distinct().ToList();
@@ -326,8 +327,10 @@ namespace Unboxed
             w.OnStep("wu", StepState.Done, "No driver updates");
             var ordered = Runner.Order(chosen);
             for (var i = 0; i < ordered.Count; i++)
-                w.OnStep(Runner.Key(ordered[i]), i == 1 ? StepState.Failed : StepState.Done, i == 1 ? "Update failed (code 0x8A150011)" : "Updated");
+                w.OnStep(Runner.Key(ordered[i]), i == 1 ? StepState.Failed : StepState.Done, i == 1 ? "Update failed - Google Chrome and NZXT CAM are using Logitech G HUB files (code 0x8A150006)" : "Updated");
             w.FinishRun(new RunSummary { Ok = ordered.Count + 1, Failed = 1, RebootNeeded = true });
+            if (ordered.Count > 1)
+                w.SetBlockersForTest(Runner.Key(ordered[1]), new List<string> { "Google Chrome", "NZXT CAM" }, confirming);
         }
     }
 }

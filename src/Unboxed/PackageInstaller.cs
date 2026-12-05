@@ -13,6 +13,8 @@ namespace Unboxed
         public bool Ok;
         public bool RebootNeeded;
         public string Status;
+        /// <summary>Programs that kept the app's files in use (the window offers to close them and retry).</summary>
+        public List<string> Blockers;
 
         public static InstallResult Success(string status) { return new InstallResult { Ok = true, Status = status }; }
         public static InstallResult Fail(string status) { return new InstallResult { Ok = false, Status = status }; }
@@ -71,7 +73,12 @@ namespace Unboxed
                 if (code == WingetUpdateNotApplicable) return InstallResult.Success("Up to date");
                 if (code == WingetRebootToFinish) return new InstallResult { Ok = true, RebootNeeded = true, Status = "Updated - restart needed" };
                 if (code != WingetNoApplicationsFound)
-                    return InstallResult.Fail(Explain("Update failed", code, pkg));
+                {
+                    List<string> blockers;
+                    var fail = InstallResult.Fail(Explain("Update failed", code, pkg, out blockers));
+                    fail.Blockers = blockers;
+                    return fail;
+                }
                 // winget does not see it as installed - do a normal install instead.
             }
 
@@ -81,33 +88,34 @@ namespace Unboxed
             if (rc == WingetAlreadyInstalled || rc == WingetUpdateNotApplicable) return InstallResult.Success("Already installed");
             if (rc == WingetRebootToFinish) return new InstallResult { Ok = true, RebootNeeded = true, Status = "Installed - restart needed" };
             if (rc == WingetNoApplicationsFound) return InstallResult.Fail("Not found in winget (" + pkg.Winget + ")");
-            return InstallResult.Fail(Explain("Install failed", rc, pkg));
+            List<string> blocked;
+            var failed = InstallResult.Fail(Explain("Install failed", rc, pkg, out blocked));
+            failed.Blockers = blocked;
+            return failed;
         }
 
         /// <summary>winget return codes that have a clear fix, in words.</summary>
-        private static string Explain(string what, int code, CatalogPackage pkg)
+        private static string Explain(string what, int code, CatalogPackage pkg, out List<string> blockers)
         {
+            blockers = null;
             var app = Describe.ShortAppName(pkg.Name);
             switch ((uint)code)
             {
                 case 0x8A150006: // the installer itself returned an error (often: its files are in use)
                 case 0x8A150101: // package in use
                 {
-                    var folders = new List<string> { InstalledApps.InstallFolder(pkg.DetectName) };
-                    if (pkg.LockFolders != null)
-                        folders.AddRange(pkg.LockFolders.Select(f => Environment.ExpandEnvironmentVariables(f ?? "")));
-                    Log.Info("    Looking for programs that use " + app + " files in " +
-                             string.Join(", ", folders.Where(f => !string.IsNullOrEmpty(f))) + "...");
-                    var users = FileLocks.ProgramsUsing(folders);
-                    if (users.Count == 0) Log.Info("    No program found holding them.");
-                    if (users.Count > 0)
+                    var folders = FileLocks.FoldersOf(pkg);
+                    Log.Info("    Looking for programs that use " + app + " files in " + string.Join(", ", folders) + "...");
+                    var holders = FileLocks.Find(folders);
+                    var users = FileLocks.Names(holders);
+                    if (users.Count == 0)
                     {
-                        var list = users.Count == 1 ? users[0]
-                            : string.Join(", ", users.Take(users.Count - 1)) + " and " + users[users.Count - 1];
-                        return what + " - close " + list + " (" + (users.Count == 1 ? "it is" : "they are") +
-                               " using " + app + " files), then try again (" + Hex(code) + ")";
+                        Log.Info("    No program found holding them.");
+                        return what + " - close " + app + " if it is open, then try again (" + Hex(code) + ")";
                     }
-                    return what + " - close " + app + " if it is open, then try again (" + Hex(code) + ")";
+                    if (holders.Any(h => !h.IsService)) blockers = users;
+                    return what + " - " + FileLocks.Join(users) + " " + (users.Count == 1 ? "is" : "are") +
+                           " using " + app + " files (" + Hex(code) + ")";
                 }
                 case 0x8A150102:
                     return what + " - another install was running, try again when it finishes (" + Hex(code) + ")";

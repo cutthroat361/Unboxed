@@ -432,6 +432,11 @@ namespace Unboxed
             step.State = state;
             if (!string.IsNullOrEmpty(detail)) step.Detail = detail;
             if (step.Item != null) step.Item.SetRun(state, detail);
+            if (state == StepState.Failed && step.Item != null)
+            {
+                step.CanFix = !_m.IsRunning;
+                step.Blockers = step.Item.Item.Blockers;
+            }
             _currentStep = state == StepState.Running ? step : null;
             UpdateRunProgress();
         }
@@ -460,6 +465,7 @@ namespace Unboxed
                 if (s.Item != null) s.Item.SetRun(StepState.Skipped, null);
             }
             foreach (var vm in _vms.Values) vm.Lock(false);
+            foreach (var s in _m.Steps) s.CanFix = true;
             _currentStep = null;
             _m.IsRunning = false;
             _busy = false;
@@ -485,6 +491,109 @@ namespace Unboxed
             UpdateRunProgress();
             _m.RunProgress = 100;
             UpdateBanner();
+        }
+
+        // ---------------- close the programs that hold an app's files, then retry ----------------
+
+        private static StepVM StepOf(object sender)
+        {
+            var fe = sender as FrameworkElement;
+            return fe == null ? null : fe.DataContext as StepVM;
+        }
+
+        private void OnOfferClose(object sender, RoutedEventArgs e)
+        {
+            var step = StepOf(sender);
+            if (step != null) step.Confirming = true;
+        }
+
+        private void OnCancelClose(object sender, RoutedEventArgs e)
+        {
+            var step = StepOf(sender);
+            if (step != null) step.Confirming = false;
+        }
+
+        private async void OnConfirmClose(object sender, RoutedEventArgs e)
+        {
+            var step = StepOf(sender);
+            if (step == null || step.Item == null || _busy || _demo) return;
+            var item = step.Item.Item;
+            var names = FileLocks.Join(step.Blockers);
+
+            _busy = true;
+            _m.CanRescan = false;
+            foreach (var s in _m.Steps) s.CanFix = false;
+            step.Confirming = false;
+            step.Blockers = null;
+            step.State = StepState.Running;
+            step.Detail = "Closing " + names + "...";
+            step.Item.SetRun(StepState.Running, null);
+            _currentStep = step;
+            _m.IsRunning = true;
+            UpdateRunProgress();
+
+            InstallResult result = null;
+            try
+            {
+                result = await Task.Run(() =>
+                {
+                    var holders = FileLocks.Find(FileLocks.FoldersOf(item.Package));
+                    var reopen = FileLocks.Close(holders);
+                    Log.Info(item.Package.Name + ": trying again...");
+                    InstallResult r;
+                    try
+                    {
+                        r = PackageInstaller.Install(item, false);
+                    }
+                    catch (Exception ex)
+                    {
+                        r = InstallResult.Fail("Error: " + ex.Message);
+                    }
+                    FileLocks.Reopen(reopen);
+                    return r;
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Retry failed: " + ex);
+                result = InstallResult.Fail("Error: " + ex.Message);
+            }
+
+            item.Status = result.Status;
+            item.Blockers = result.Blockers;
+            if (result.RebootNeeded) _m.RestartNeeded = true;
+            Log.Info(item.Package.Name + ": " + result.Status);
+            _m.IsRunning = false;
+            OnStep(step.Key, result.Ok ? StepState.Done : StepState.Failed,
+                result.Ok ? result.Status + " - " + names + (names.Contains(" and ") ? " were" : " was") + " opened again" : result.Status);
+            foreach (var s in _m.Steps) s.CanFix = true;
+            _currentStep = null;
+            _busy = false;
+            _m.CanRescan = true;
+            RefreshRunResult();
+        }
+
+        /// <summary>Title and summary of the Updating page from the step states (after a retry).</summary>
+        private void RefreshRunResult()
+        {
+            var steps = _m.Steps;
+            var failed = steps.Count(x => x.State == StepState.Failed);
+            var ok = steps.Count(x => x.State == StepState.Done);
+            _m.RunTitle = failed == 0 ? "All done" : Describe.Plural(failed, "thing was", "things were") + " not done";
+            _m.RunSubtitle = ok + " done" +
+                             (failed > 0 ? ", " + failed + " not done - the details say why" : "") +
+                             (_m.RestartNeeded ? ". Restart the PC to finish." : ".");
+            UpdateRunProgress();
+            _m.RunProgress = 100;
+            UpdateBanner();
+        }
+
+        public void SetBlockersForTest(string key, List<string> names, bool confirming)
+        {
+            StepVM step;
+            if (!_stepsByKey.TryGetValue(key, out step)) return;
+            step.Blockers = names;
+            step.Confirming = confirming;
         }
 
         private void OnStop(object sender, RoutedEventArgs e)

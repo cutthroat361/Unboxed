@@ -103,6 +103,7 @@ namespace Unboxed
                     r = InstallResult.Fail("Error: " + ex.Message);
                 }
                 item.Status = r.Status;
+                item.Blockers = r.Blockers;
                 Count(summary, item.Package.Name, r);
                 onStep(key, r.Ok ? StepState.Done : StepState.Failed, r.Status);
             }

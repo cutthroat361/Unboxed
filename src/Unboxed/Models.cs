@@ -178,6 +178,8 @@ namespace Unboxed
         public HashSet<string> DeviceKeys = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
 
         public UpdateState Update = UpdateState.Unknown;
+        /// <summary>After a failed install: programs that kept its files in use.</summary>
+        public List<string> Blockers;
         public string InstalledVersion;
         public string AvailableVersion;
 
