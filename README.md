@@ -13,8 +13,8 @@ From out of the box to fully working: one exe that looks at what is inside and p
 
 Works on existing PCs (update mode) and on fresh Windows installs. Needs internet.
 
-<p align="center"><img src="assets/screenshot.png" width="860" alt="Unboxed overview: PC tiles, an Update all button, a card for each device with its app and update status"></p>
-<p align="center"><sub>The overview with sample data</sub></p>
+<p align="center"><img src="assets/screenshot.png" width="900" alt="Unboxed on a gaming PC: tiles for the processor, graphics, memory and drivers, an Update all button, and a card for every device with its app and update status"></p>
+<p align="center"><sub>Unboxed on a real gaming PC: every device, its app, and whether it needs an update</sub></p>
 
 ## Use it
 
