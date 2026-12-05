@@ -40,6 +40,12 @@ namespace Unboxed
         /// <summary>Substring of the DisplayName in Programs and Features, used to tell if it is installed.</summary>
         [DataMember(Name = "detectName")] public string DetectName { get; set; }
 
+        /// <summary>
+        /// Extra folders whose files the installer needs (besides the install folder), e.g. OBS's game capture hook in
+        /// %ProgramData%\obs-studio-hook. Environment variables are expanded. Used to name the programs to close.
+        /// </summary>
+        [DataMember(Name = "lockFolders")] public List<string> LockFolders { get; set; }
+
         public string SourceLabel
         {
             get

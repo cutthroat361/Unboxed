@@ -93,10 +93,15 @@ namespace Unboxed
                 case 0x8A150006: // the installer itself returned an error (often: its files are in use)
                 case 0x8A150101: // package in use
                 {
-                    var users = InstalledApps.ProcessesUsing(InstalledApps.InstallFolder(pkg.DetectName));
+                    var folders = new List<string> { InstalledApps.InstallFolder(pkg.DetectName) };
+                    if (pkg.LockFolders != null)
+                        folders.AddRange(pkg.LockFolders.Select(f => Environment.ExpandEnvironmentVariables(f ?? "")));
+                    Log.Info("    Looking for programs that use " + app + " files in " +
+                             string.Join(", ", folders.Where(f => !string.IsNullOrEmpty(f))) + "...");
+                    var users = FileLocks.ProgramsUsing(folders);
+                    if (users.Count == 0) Log.Info("    No program found holding them.");
                     if (users.Count > 0)
                     {
-                        Log.Info("    Programs using " + app + " files: " + string.Join(", ", users));
                         var list = users.Count == 1 ? users[0]
                             : string.Join(", ", users.Take(users.Count - 1)) + " and " + users[users.Count - 1];
                         return what + " - close " + list + " (" + (users.Count == 1 ? "it is" : "they are") +

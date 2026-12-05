@@ -12,7 +12,7 @@
     <RootNamespace>Unboxed</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Unboxed.ico</ApplicationIcon>
-    <Version>0.2.3</Version>
+    <Version>0.2.4</Version>
     <Product>Unboxed</Product>
     <Description>Detects the hardware in a Windows PC and installs the matching drivers and vendor software.</Description>
     <!-- Run as a 64-bit process on 64-bit Windows, so pnputil / System32 are not redirected. -->

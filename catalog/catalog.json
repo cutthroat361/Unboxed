@@ -229,7 +229,8 @@
       "name": "OBS Studio",
       "category": "apps",
       "winget": "OBSProject.OBSStudio",
-      "detectName": "OBS Studio"
+      "detectName": "OBS Studio",
+      "lockFolders": [ "%ProgramData%\\obs-studio-hook" ]
     },
     {
       "id": "notepadpp",

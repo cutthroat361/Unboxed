@@ -101,44 +101,6 @@ namespace Unboxed
             catch { return null; }
         }
 
-        /// <summary>
-        /// Running programs that have files from this folder loaded - they keep an installer from replacing them.
-        /// Example: browsers, Discord and Teams load OBS's virtual camera from the OBS folder.
-        /// </summary>
-        public static List<string> ProcessesUsing(string folder)
-        {
-            var names = new List<string>();
-            if (string.IsNullOrEmpty(folder)) return names;
-            var prefix = folder.TrimEnd('\\') + "\\";
-            var self = Process.GetCurrentProcess().Id;
-            foreach (var p in Process.GetProcesses())
-            {
-                try
-                {
-                    if (p.Id == self || p.Id == 0 || p.Id == 4) continue;
-                    var uses = false;
-                    foreach (ProcessModule m in p.Modules)
-                    {
-                        if (m.FileName != null && m.FileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { uses = true; break; }
-                    }
-                    if (!uses) continue;
-                    string friendly = null;
-                    try { friendly = p.MainModule.FileVersionInfo.FileDescription; } catch { }
-                    if (string.IsNullOrWhiteSpace(friendly)) friendly = p.ProcessName;
-                    if (!names.Contains(friendly.Trim(), StringComparer.OrdinalIgnoreCase)) names.Add(friendly.Trim());
-                }
-                catch
-                {
-                    // protected or 32-bit process, or it just exited
-                }
-                finally
-                {
-                    p.Dispose();
-                }
-            }
-            return names;
-        }
-
         // Store / MSIX apps (FURY CTRL, Claude, ...) - the key names are package full names,
         // e.g. "Publisher.AppName_1.2.3.0_x64__abcdef".
         private const string StorePackagesKey =
