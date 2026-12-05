@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -54,6 +56,10 @@ namespace Unboxed
                 Shot(folder, "activity-light", false, 1280, 760, w => w.ShowPageForTest("activity"));
                 Shot(folder, "scanning-dark", true, 1280, 600, w => { w.Model.HasResults = false; w.Model.IsScanning = true; });
 
+                // the README picture: the whole window with title bar and shadow, in both themes
+                Framed(folder, "readme-dark", true, 1280, 1290);
+                Framed(folder, "readme-light", false, 1280, 1290);
+
                 File.WriteAllText(Path.Combine(folder, "selftest.txt"), "OK " + Program.Version + Environment.NewLine);
                 return 0;
             }
@@ -63,6 +69,122 @@ namespace Unboxed
                 try { File.WriteAllText(Path.Combine(folder, "selftest-error.txt"), "While rendering '" + _current + "':\n" + ex); } catch { }
                 return 3;
             }
+        }
+
+        private static void Layout(FrameworkElement root, int width, int height)
+        {
+            for (var pass = 0; pass < 2; pass++)
+            {
+                root.Measure(new Size(width, height));
+                root.Arrange(new Rect(0, 0, width, height));
+                root.UpdateLayout();
+                Dispatcher.CurrentDispatcher.Invoke(new Action(() => { }), DispatcherPriority.Background);
+            }
+        }
+
+        private static void Save(Visual visual, int width, int height, string file)
+        {
+            var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(visual);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(rtb));
+            using (var f = File.Create(file)) png.Save(f);
+        }
+
+        /// <summary>The Overview as a Windows 11 window: title bar, rounded corners, shadow, transparent around it.</summary>
+        private static void Framed(string folder, string name, bool dark, int width, int height)
+        {
+            _current = name;
+            File.AppendAllText(Path.Combine(folder, "selftest-progress.txt"), name + Environment.NewLine);
+            Palette.Apply(dark);
+            var w = new MainWindow(true);
+            var sys = Profile();
+            w.Present(sys, Plan(sys));
+            var root = (FrameworkElement)w.Content;
+            w.SetLayoutWidth(width - 232);
+            Layout(root, width, height);
+            var content = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            content.Render(root);
+            content.Freeze();
+            w.Close();
+
+            var res = Application.Current.Resources;
+            var text = (Brush)res["Brush.Text"];
+            var bar = (Brush)res["Brush.Sidebar"];
+
+            var caption = new Grid { Height = 32, Background = bar };
+            caption.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            caption.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            caption.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var icon = new Image { Width = 16, Height = 16, Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+            using (var st = typeof(SelfTest).Assembly.GetManifestResourceStream("Unboxed.logo.png"))
+            {
+                if (st != null)
+                {
+                    var img = new BitmapImage();
+                    img.BeginInit();
+                    img.StreamSource = st;
+                    img.CacheOption = BitmapCacheOption.OnLoad;
+                    img.EndInit();
+                    icon.Source = img;
+                }
+            }
+            caption.Children.Add(icon);
+            var title = new TextBlock
+            {
+                Text = "Unboxed " + Program.Version,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 12,
+                Foreground = text,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(title, 1);
+            caption.Children.Add(title);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var data in new[] { "M 0,5.5 H 10", "M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z", "M 0,0 L 10,10 M 10,0 L 0,10" })
+            {
+                var cell = new Grid { Width = 46, Height = 32 };
+                cell.Children.Add(new System.Windows.Shapes.Path
+                {
+                    Data = Geometry.Parse(data),
+                    Stroke = text,
+                    StrokeThickness = 1,
+                    Width = 10,
+                    Height = 10,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                buttons.Children.Add(cell);
+            }
+            Grid.SetColumn(buttons, 2);
+            caption.Children.Add(buttons);
+
+            var body = new Grid { Width = width, Height = height + 32 };
+            body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(32) });
+            body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height) });
+            body.Children.Add(caption);
+            var page = new Image { Source = content, Width = width, Height = height, Stretch = Stretch.None };
+            Grid.SetRow(page, 1);
+            body.Children.Add(page);
+            body.Clip = new RectangleGeometry(new Rect(0, 0, width, height + 32), 7, 7);
+
+            var frame = new Border
+            {
+                Child = body,
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Palette.Hex(dark ? "#2A3140" : "#C9D1DC")),
+                Background = (Brush)res["Brush.Window"],
+                Margin = new Thickness(48, 32, 48, 64),
+                Effect = new DropShadowEffect { BlurRadius = 48, ShadowDepth = 14, Direction = 270, Opacity = dark ? 0.6 : 0.22, Color = Colors.Black }
+            };
+            var outer = new Grid { Background = Brushes.Transparent };
+            outer.Children.Add(frame);
+            var totalW = width + 2 + 96;
+            var totalH = height + 32 + 2 + 96;
+            Layout(outer, totalW, totalH);
+            Save(outer, totalW, totalH, Path.Combine(folder, name + ".png"));
         }
 
         private static void Shot(string folder, string name, bool dark, int width, int height, Action<MainWindow> setup)
@@ -116,7 +238,7 @@ namespace Unboxed
                 p.Memory.Add(new MemoryModule { Manufacturer = "Kingston", PartNumber = "KF560C36-16", Capacity = 17179869184L, Speed = 6000 });
             p.Peripherals.Add(Dev("046D", "0AF7", "PRO X 2 LIGHTSPEED", "USB", "MEDIA", "AudioEndpoint", "HIDClass"));
             p.Peripherals.Add(Dev("1532", "00C0", "Razer Viper V3 Pro", "USB", "Mouse", "Keyboard", "HIDClass"));
-            p.Peripherals.Add(Dev("1E71", "300E", "NZXT Kraken Elite", "USB", "HIDClass"));
+            p.Peripherals.Add(Dev("1E71", "300E", "NZXT Kraken Base", "USB", "HIDClass"));
             p.Peripherals.Add(Dev("1E71", "2019", "NZXT RGB & Fan Controller", "USB", "HIDClass"));
             p.Peripherals.Add(Dev("3151", "4002", "Varmilo Keyboard", "USB", "Keyboard", "HIDClass"));
             p.Peripherals.Add(Dev("0A12", "1004", "HK Onyx Studio 7", "Bluetooth", "AudioEndpoint", "Bluetooth"));
