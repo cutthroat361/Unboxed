@@ -100,6 +100,8 @@ namespace Unboxed
             var w = new MainWindow(true);
             var sys = Profile();
             w.Present(sys, Plan(sys));
+            w.Model.CanRescan = true;
+            w.Model.CatalogText = "Device list up to date";
             var root = (FrameworkElement)w.Content;
             w.SetLayoutWidth(width - 232);
             Layout(root, width, height);
@@ -195,6 +197,8 @@ namespace Unboxed
             var w = new MainWindow(true);
             var sys = Profile();
             w.Present(sys, Plan(sys));
+            w.Model.CanRescan = true;
+            w.Model.CatalogText = "Device list up to date";
             setup(w);
 
             var root = (FrameworkElement)w.Content;
