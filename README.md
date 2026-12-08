@@ -103,13 +103,13 @@ The window is WPF (part of .NET Framework 4.8, nothing to install). `Unboxed.exe
 Unboxed is a single exe with no installer:
 
 1. Delete `Unboxed.exe`.
-2. Optional: delete `C:\ProgramData\Unboxed` (logs and the driver backup, if you made one) and the registry key `HKEY_CURRENT_USER\Software\Unboxed` (the light / dark setting).
+2. Optional: delete `C:\ProgramData\Unboxed` (logs and the driver backup, if you made one) and the registry key `HKEY_CURRENT_USER\Software\Unboxed` (the light / dark and update check settings).
 
 Drivers and apps that Unboxed installed are normal Windows programs: remove them in **Settings > Apps > Installed apps** like any other app. A restore point Unboxed made can undo driver changes in **System Restore**.
 
 ## Privacy
 
-Unboxed does not collect or send information about you or your PC. It only downloads: the device list and update check from GitHub, update information from winget, and the drivers and apps you choose. Details are in the [privacy policy](CODE_SIGNING.md#privacy-policy).
+Unboxed does not collect or send information about you or your PC. It only downloads: the device list and update check from GitHub, update information from winget, and the drivers and apps you choose. The update check on start can be turned off in **Settings > Privacy**. Details are in the [privacy policy](CODE_SIGNING.md#privacy-policy).
 
 ## Code signing policy
 

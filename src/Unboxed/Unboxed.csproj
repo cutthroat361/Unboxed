@@ -12,7 +12,7 @@
     <RootNamespace>Unboxed</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Unboxed.ico</ApplicationIcon>
-    <Version>0.2.5</Version>
+    <Version>0.2.6</Version>
     <!-- SignPath requires every product name attribute to be the project name -->
     <Product>Unboxed</Product>
     <Company>EKorol</Company>

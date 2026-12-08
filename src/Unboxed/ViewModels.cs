@@ -380,6 +380,7 @@ namespace Unboxed
         private double _runProgress;
         private bool _isRunning, _isRunDone, _restartNeeded, _canStop = true, _showDetails;
         private bool _isDark = true;
+        private bool _checkForUpdatesOnStart = true;
         private bool _hasAppUpdate, _appUpdateBusy;
         private string _appUpdateTitle = "", _appUpdateText = "", _appUpdateButton = "Update Unboxed";
 
@@ -417,6 +418,7 @@ namespace Unboxed
         public bool RestorePoint { get { return _restorePoint; } set { Set(ref _restorePoint, value); } }
         public bool WindowsUpdateDrivers { get { return _windowsUpdateDrivers; } set { Set(ref _windowsUpdateDrivers, value); } }
         public bool BackupDrivers { get { return _backupDrivers; } set { Set(ref _backupDrivers, value); } }
+        public bool CheckForUpdatesOnStart { get { return _checkForUpdatesOnStart; } set { Set(ref _checkForUpdatesOnStart, value); } }
 
         public double DeviceItemWidth { get { return _deviceItemWidth; } set { Set(ref _deviceItemWidth, value); } }
         public double TileItemWidth { get { return _tileItemWidth; } set { Set(ref _tileItemWidth, value); } }

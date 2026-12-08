@@ -37,6 +37,7 @@ namespace Unboxed
             Title = "Unboxed " + Program.Version;
             _m.Version = "Version " + Program.Version;
             _m.IsDark = Palette.IsDark;
+            _m.CheckForUpdatesOnStart = demo || UserSettings.CheckForUpdatesOnStart;
             LogPathText.Text = "Everything Unboxed does is written to " + (Log.FilePath ?? "the log");
             BackupHint.Text = "Copies every installed driver to " + Path.Combine(Log.DataFolder, "DriverBackup") + " (pnputil).";
             LoadImages();
@@ -55,7 +56,8 @@ namespace Unboxed
             {
                 if (_demo) return;
                 StartScan();
-                CheckAppUpdate(false);
+                if (_m.CheckForUpdatesOnStart) CheckAppUpdate(false);
+                else Log.Info("Not checking for a newer Unboxed on start (turned off in Settings).");
             };
             Closing += OnClosing;
             Closed += (s, e) =>
@@ -158,6 +160,12 @@ namespace Unboxed
                 case "RestorePoint":
                 case "WindowsUpdateDrivers":
                     UpdateBanner();
+                    break;
+                case "CheckForUpdatesOnStart":
+                    if (_demo) break;
+                    UserSettings.CheckForUpdatesOnStart = _m.CheckForUpdatesOnStart;
+                    Log.Info("Check for a newer Unboxed on start: " + (_m.CheckForUpdatesOnStart ? "on" : "off") + ".");
+                    if (_m.CheckForUpdatesOnStart && !_m.HasAppUpdate) CheckAppUpdate(false);
                     break;
             }
         }
@@ -744,6 +752,11 @@ namespace Unboxed
         private void OnOpenGitHub(object sender, RoutedEventArgs e)
         {
             Open("https://github.com/cutthroat361/Unboxed", null);
+        }
+
+        private void OnOpenPrivacy(object sender, RoutedEventArgs e)
+        {
+            Open("https://github.com/cutthroat361/Unboxed/blob/main/CODE_SIGNING.md#privacy-policy", null);
         }
 
         private void Open(string file, string args)

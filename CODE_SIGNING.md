@@ -28,7 +28,7 @@ Unboxed connects to these systems, only to download:
 | When | What | From |
 |---|---|---|
 | Every start | The current device list (`catalog.json`) | GitHub (`raw.githubusercontent.com`) |
-| Every start, and "Check for updates" | Whether a newer Unboxed exists | GitHub Releases API (`api.github.com`) |
+| Every start (can be turned off in **Settings > Privacy**), and when you press "Check for updates" | Whether a newer Unboxed exists | GitHub Releases API (`api.github.com`) |
 | After the scan | Which installed apps have an update (`winget list`) | winget sources (Microsoft) |
 | When you press Update / Install | The drivers and apps you ticked | winget, Microsoft Store, Windows Update, or the device maker's website |
 | When you press the update button | The new `Unboxed.exe` | GitHub Releases |

@@ -52,7 +52,7 @@ namespace Unboxed
                 Shot(folder, "done-dark", true, 1280, 860, w => DemoDone(w, false));
                 Shot(folder, "confirm-close-light", false, 1280, 860, w => DemoDone(w, true));
                 Shot(folder, "apps-dark", true, 1280, 1400, w => w.ShowPageForTest("apps"));
-                Shot(folder, "settings-dark", true, 1280, 860, w => { AppUpdateDemo(w); w.ShowPageForTest("settings"); });
+                Shot(folder, "settings-dark", true, 1280, 1080, w => { AppUpdateDemo(w); w.ShowPageForTest("settings"); });
                 Shot(folder, "app-update-light", false, 1280, 860, AppUpdateDemo);
                 Shot(folder, "activity-light", false, 1280, 760, w => w.ShowPageForTest("activity"));
                 Shot(folder, "scanning-dark", true, 1280, 600, w => { w.Model.HasResults = false; w.Model.IsScanning = true; });
