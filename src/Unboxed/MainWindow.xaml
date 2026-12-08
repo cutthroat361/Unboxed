@@ -601,7 +601,7 @@
                             <Grid Margin="0,12">
                                 <StackPanel Margin="0,0,70,0">
                                     <TextBlock Text="Create a restore point first" Style="{StaticResource Strong}"/>
-                                    <TextBlock Text="Lets you undo the changes from Windows' System Restore. Windows makes at most one a day." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Lets you undo the changes from Windows' System Restore. Turns System Restore on for drive C: if it is off. Windows makes at most one a day." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding RestorePoint}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                           AutomationProperties.Name="Create a restore point first"/>

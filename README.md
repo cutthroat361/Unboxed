@@ -96,4 +96,28 @@ The window is WPF (part of .NET Framework 4.8, nothing to install). `Unboxed.exe
 - Online only. A fresh install with no working network driver needs the network driver first (USB tether or a driver on a USB stick).
 - winget is needed for most packages. On a fresh install the tool tries to register App Installer; if that fails, update **App Installer** from the Microsoft Store.
 - Per-user apps (Discord, Telegram) install into the account that approved the admin prompt.
-- Not code-signed yet, so SmartScreen warns on first run.
+- Not code-signed yet, so SmartScreen warns on first run (signing through SignPath Foundation is being set up, see below).
+
+## Uninstall
+
+Unboxed is a single exe with no installer:
+
+1. Delete `Unboxed.exe`.
+2. Optional: delete `C:\ProgramData\Unboxed` (logs and the driver backup, if you made one) and the registry key `HKEY_CURRENT_USER\Software\Unboxed` (the light / dark setting).
+
+Drivers and apps that Unboxed installed are normal Windows programs: remove them in **Settings > Apps > Installed apps** like any other app. A restore point Unboxed made can undo driver changes in **System Restore**.
+
+## Privacy
+
+Unboxed does not collect or send information about you or your PC. It only downloads: the device list and update check from GitHub, update information from winget, and the drivers and apps you choose. Details are in the [privacy policy](CODE_SIGNING.md#privacy-policy).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Team: committer, reviewer and approver - [cutthroat361](https://github.com/cutthroat361). Which files are signed, how they are built and approved, and what Unboxed changes on your PC: [Code signing policy](CODE_SIGNING.md).
+
+## License
+
+[MIT](LICENSE)
+
