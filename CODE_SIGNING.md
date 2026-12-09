@@ -1,6 +1,6 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Unboxed releases are not code-signed yet. This policy says how signing works once a certificate is in place: which file is signed, how it is built and approved, what Unboxed sends over the network, and what it changes on your PC.
 
 ## What is signed
 
@@ -17,7 +17,7 @@ Every signing request is approved by hand before the release is published.
 | Committers and reviewers | [cutthroat361](https://github.com/cutthroat361) |
 | Approvers | [cutthroat361](https://github.com/cutthroat361) |
 
-Pull requests from anyone outside the team are reviewed before they are merged. Build scripts and the workflow file get the same review as the code. All team members use two-factor authentication on GitHub and on SignPath.
+Pull requests from anyone outside the team are reviewed before they are merged. Build scripts and the workflow file get the same review as the code. All team members use two-factor authentication on GitHub and on the signing service.
 
 ## Privacy policy
 
