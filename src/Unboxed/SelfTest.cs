@@ -247,6 +247,7 @@ namespace Unboxed
             p.Peripherals.Add(Dev("1E71", "2019", "NZXT RGB & Fan Controller", "USB", "HIDClass"));
             p.Peripherals.Add(Dev("3151", "4002", "Varmilo Keyboard", "USB", "Keyboard", "HIDClass"));
             p.Peripherals.Add(Dev("0A12", "1004", "HK Onyx Studio 7", "Bluetooth", "AudioEndpoint", "Bluetooth"));
+            p.Peripherals.Add(Dev("054C", "0CE6", KnownDevices.Name("054C", "0CE6"), "Bluetooth", "HIDClass", "Bluetooth"));
             return p;
         }
 

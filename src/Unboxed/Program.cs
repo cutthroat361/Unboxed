@@ -159,6 +159,12 @@ namespace Unboxed
                 foreach (var p in sys.Problems)
                     Log.Warn("  " + p.Name + " - " + HardwareScanner.ErrorCodeText(p.ErrorCode) + " [" + p.InstanceId + "]");
             }
+            if (sys.VirtualProblems.Count > 0)
+            {
+                Log.Info("Virtual devices with a problem (from installed apps, not counted): " + sys.VirtualProblems.Count);
+                foreach (var p in sys.VirtualProblems)
+                    Log.Info("  " + p.Name + " - " + HardwareScanner.ErrorCodeText(p.ErrorCode) + " [" + p.InstanceId + "]");
+            }
         }
     }
 }

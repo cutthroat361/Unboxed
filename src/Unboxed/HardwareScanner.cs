@@ -21,7 +21,7 @@ namespace Unboxed
         private static readonly Regex GenericName = new Regex(
             @"HID-compliant|USB Input Device|USB Composite Device|HID Keyboard Device|^USB Root|Hub\b|^Generic|^Standard|" +
             @"^HID |Bluetooth Low Energy GATT|Bluetooth LE Generic|Consumer Control|System Controller|Vendor-defined|" +
-            @"^USB Audio Device$|^USB Device$|^Unknown",
+            @"^USB Audio Device$|^USB Device$|^Unknown|^Device Identification Service$",
             RegexOptions.IgnoreCase);
 
         // Bluetooth adds the profile to the name: "HK Onyx Studio 7 Avrcp Transport", "... Hands-Free AG".
@@ -154,7 +154,7 @@ namespace Unboxed
                 int.TryParse(S(mo, "ConfigManagerErrorCode"), out err);
                 if (!IgnoredErrorCodes.Contains(err))
                 {
-                    p.Problems.Add(new ProblemDevice
+                    (IsVirtual(id) ? p.VirtualProblems : p.Problems).Add(new ProblemDevice
                     {
                         Name = name.Length > 0 ? name : "(no name)",
                         InstanceId = id,
@@ -209,10 +209,19 @@ namespace Unboxed
 
             foreach (var dev in byKey.Values)
             {
+                var known = KnownDevices.Name(dev.Vid, dev.Pid);
+                if (known != null) dev.Name = known;
                 if (dev.Name.Length == 0) dev.Name = "Device " + dev.Key;
                 p.Peripherals.Add(dev);
             }
             p.Peripherals.Sort((a, b) => string.Compare(a.Key, b.Key, StringComparison.Ordinal));
+        }
+
+        /// <summary>Devices created by software rather than plugged in: software device enumerator and root-enumerated.</summary>
+        private static bool IsVirtual(string instanceId)
+        {
+            return instanceId.StartsWith("SWD\\", StringComparison.OrdinalIgnoreCase) ||
+                   instanceId.StartsWith("ROOT\\", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string BusReportedName(ManagementObject mo)

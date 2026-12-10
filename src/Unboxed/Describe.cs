@@ -163,7 +163,7 @@ namespace Unboxed
         {
             { "046D", "Logitech" }, { "1532", "Razer" }, { "1B1C", "Corsair" }, { "1038", "SteelSeries" }, { "1E71", "NZXT" },
             { "0951", "HyperX" }, { "03F0", "HP" }, { "1E7D", "ROCCAT" }, { "10F5", "Turtle Beach" }, { "0FD9", "Elgato" },
-            { "B58E", "Blue" }, { "045E", "Microsoft" }, { "054C", "Sony" }, { "057E", "Nintendo" }, { "05AC", "Apple" },
+            { "B58E", "Blue" }, { "045E", "Microsoft" }, { "054C", "Sony" }, { "057E", "Nintendo" }, { "28DE", "Valve" }, { "05AC", "Apple" },
             { "0B05", "ASUS" }, { "1462", "MSI" }, { "3434", "Keychron" }, { "31E3", "Wooting" }, { "2DC8", "8BitDo" },
             { "0B0E", "Jabra" }, { "047F", "Poly" }, { "1395", "EPOS" }, { "041E", "Creative" }, { "046A", "Cherry" },
             { "1050", "Yubico" }, { "0C76", "JieLi" }, { "24AE", "Rapoo" }, { "17EF", "Lenovo" }, { "413C", "Dell" },
@@ -238,7 +238,7 @@ namespace Unboxed
                 return new[] { "Keyboard", "Keyboard" };
             if (Regex.IsMatch(n, @"Mouse|Viper|DeathAdder|Basilisk|Naga|Cobra|Orochi|Superlight|\bRival\b|Sensei|Aerox|Harpoon|Dark Core|IronClaw|Scimitar|M65|Glaive|Katar|Nightsword|Pulsefire|\bKone\b|\bBurst\b|\bMX Master|\bMX Anywhere|\bLift\b|Pebble|\bG ?(30[0-9]|40[0-9]|50[0-9]|60[0-9]|70[0-9]|90[0-9])\b", I))
                 return new[] { "Mouse", "Mouse" };
-            if (Regex.IsMatch(n, @"Receiver|Dongle|Unifying|\bBolt\b", I)) return new[] { "Receiver", "Receiver" };
+            if (Regex.IsMatch(n, @"Receiver|Dongle|Unifying|\bBolt\b|Wireless Adapter", I)) return new[] { "Receiver", "Receiver" };
             if (Regex.IsMatch(n, @"Head(set|phone)|Arctis|\bPRO X\b|ASTRO|BlackShark|Barracuda|Kraken|Nari|\bCloud\b|\bHS\d|\bVoid\b|Virtuoso|Hammerhead|AirPods|Buds|\bWH-|\bWF-|Earbuds|Stealth \d|Aerox 9", I))
                 return new[] { "Headset", "Headset" };
             if (Regex.IsMatch(n, @"Speaker|Soundbar|Onyx|\bJBL\b|Bose|Sonos|Soundcore|\bBoom\b|\bFlip \d|\bCharge \d", I)) return new[] { "Speaker", "Speaker" };

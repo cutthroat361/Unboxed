@@ -155,6 +155,11 @@ namespace Unboxed
         public List<MemoryModule> Memory = new List<MemoryModule>();
         public List<PeripheralDevice> Peripherals = new List<PeripheralDevice>();
         public List<ProblemDevice> Problems = new List<ProblemDevice>();
+        /// <summary>
+        /// Software devices (SWD\..., ROOT\...) with a problem. They come from installed apps (virtual gamepads, audio,
+        /// VPN adapters), Windows Update has no driver for them, so they are logged but not counted as driver problems.
+        /// </summary>
+        public List<ProblemDevice> VirtualProblems = new List<ProblemDevice>();
     }
 
     // ---------- The install plan shown to the user ----------
