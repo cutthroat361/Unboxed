@@ -266,9 +266,9 @@ namespace Unboxed
                 { "vcredist-x64", new[] { "14.40.33816.0", "14.44.35211.0" } },
                 { "logitech-ghub", new[] { "2025.3.69112", "2025.6.734455" } },
                 { "nzxt-cam", new[] { "4.70.0", "4.71.1" } },
-                { "razer-synapse", new[] { "4.0.86", null } },
-                { "kingston-fury-ctrl", new[] { "1.2.3.0", null } },
-                { "nvidia-app", new[] { "", null } },
+                { "razer-synapse", new[] { "self", null } },
+                { "kingston-fury-ctrl", new[] { "self:2.0.66.0", null } },
+                { "nvidia-app", new[] { "self", null } },
                 { "amd-auto-detect", new[] { "", null } },
                 { "gigabyte-control-center", new[] { "", null } },
                 { "claude", new[] { "1.0.1", null } },
@@ -288,6 +288,12 @@ namespace Unboxed
                     continue;
                 }
                 item.IsInstalled = true;
+                if (s[0].StartsWith("self")) // installed outside winget, keeps itself up to date
+                {
+                    item.Update = UpdateState.SelfUpdating;
+                    if (s[0].Length > 5) item.InstalledVersion = s[0].Substring(5);
+                    continue;
+                }
                 if (!item.HasWinget || s[0] == "") { item.Update = UpdateState.NotTracked; continue; }
                 item.InstalledVersion = s[0];
                 item.AvailableVersion = s[1];

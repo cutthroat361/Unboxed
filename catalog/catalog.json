@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-03",
-  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, memory, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply when no specific rule matched any device of the same vendor. 'optional' means listed but not pre-selected.",
+  "updated": "2026-12-10",
+  "notes": "Hardware -> software map for Unboxed. The exe downloads this file from GitHub at startup, so edits here go live without a new build. match types: usb, gpu, cpu, board, system, memory, always. All conditions in one rule must match (AND). Several rules can point at the same package (OR). 'fallback' usb rules only apply when no specific rule matched any device of the same vendor. 'optional' means listed but not pre-selected. 'updatesItself' marks apps with their own updater (or the Microsoft Store): when winget cannot track the installed copy they show 'Updates itself'.",
   "packages": [
     {
       "id": "vcredist-x64",
@@ -77,7 +77,8 @@
       "url": "https://us.download.nvidia.com/nvapp/client/11.0.6.383/NVIDIA_app_v11.0.6.383.exe",
       "publisher": "NVIDIA",
       "page": "https://www.nvidia.com/en-us/software/nvidia-app/",
-      "detectName": "NVIDIA app"
+      "detectName": "NVIDIA app",
+      "updatesItself": true
     },
     {
       "id": "amd-auto-detect",
@@ -112,7 +113,8 @@
       "winget": "9NFKC78BRS8W",
       "wingetSource": "msstore",
       "page": "https://www.kingston.com/en/gaming/fury-ctrl",
-      "detectName": "FURYCTRL"
+      "detectName": "FURYCTRL",
+      "updatesItself": true
     },
 
     {
@@ -121,7 +123,8 @@
       "category": "peripherals",
       "description": "For Logitech G gaming mice, keyboards, headsets, wheels and Blue microphones.",
       "winget": "Logitech.GHUB",
-      "detectName": "Logitech G HUB"
+      "detectName": "Logitech G HUB",
+      "updatesItself": true
     },
     {
       "id": "logitech-optionsplus",
@@ -137,7 +140,8 @@
       "category": "peripherals",
       "description": "For Razer mice, keyboards, headsets and Razer laptops.",
       "winget": "RazerInc.RazerInstaller.Synapse4",
-      "detectName": "Razer Synapse"
+      "detectName": "Razer Synapse",
+      "updatesItself": true
     },
     {
       "id": "corsair-icue",
@@ -153,7 +157,8 @@
       "category": "peripherals",
       "description": "For SteelSeries mice, keyboards and Arctis headsets (includes Sonar).",
       "winget": "SteelSeries.GG",
-      "detectName": "SteelSeries GG"
+      "detectName": "SteelSeries GG",
+      "updatesItself": true
     },
     {
       "id": "nzxt-cam",
@@ -161,7 +166,8 @@
       "category": "peripherals",
       "description": "For NZXT Kraken coolers, fans, RGB controllers and peripherals.",
       "winget": "NZXT.CAM",
-      "detectName": "NZXT CAM"
+      "detectName": "NZXT CAM",
+      "updatesItself": true
     },
     {
       "id": "hyperx-ngenuity",
@@ -201,28 +207,32 @@
       "name": "Google Chrome",
       "category": "apps",
       "winget": "Google.Chrome",
-      "detectName": "Google Chrome"
+      "detectName": "Google Chrome",
+      "updatesItself": true
     },
     {
       "id": "steam",
       "name": "Steam",
       "category": "apps",
       "winget": "Valve.Steam",
-      "detectName": "Steam"
+      "detectName": "Steam",
+      "updatesItself": true
     },
     {
       "id": "discord",
       "name": "Discord",
       "category": "apps",
       "winget": "Discord.Discord",
-      "detectName": "Discord"
+      "detectName": "Discord",
+      "updatesItself": true
     },
     {
       "id": "telegram",
       "name": "Telegram Desktop",
       "category": "apps",
       "winget": "Telegram.TelegramDesktop",
-      "detectName": "Telegram Desktop"
+      "detectName": "Telegram Desktop",
+      "updatesItself": true
     },
     {
       "id": "obs-studio",
@@ -244,7 +254,8 @@
       "name": "Claude",
       "category": "apps",
       "winget": "Anthropic.Claude",
-      "detectName": "Claude"
+      "detectName": "Claude",
+      "updatesItself": true
     }
   ],
 

@@ -33,6 +33,10 @@
                     <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Ok.Bg}"/>
                     <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Ok.Fg}"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="self">
+                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Ok.Bg}"/>
+                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Ok.Fg}"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding StatusKind}" Value="done">
                     <Setter TargetName="B" Property="Background" Value="{DynamicResource Pill.Ok.Bg}"/>
                     <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Pill.Ok.Fg}"/>

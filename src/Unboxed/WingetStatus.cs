@@ -77,7 +77,12 @@ namespace Unboxed
         {
             foreach (var item in plan)
             {
-                if (!item.HasWinget) continue;
+                if (!item.HasWinget)
+                {
+                    // vendor download (e.g. NVIDIA App): winget cannot check it, but some keep themselves up to date
+                    if (item.IsInstalled && item.Package.UpdatesItself) item.Update = UpdateState.SelfUpdating;
+                    continue;
+                }
                 if (rows == null)
                 {
                     item.Update = UpdateState.Unknown;
@@ -93,8 +98,21 @@ namespace Unboxed
 
                 if (found == null)
                 {
-                    item.Update = item.IsInstalled ? UpdateState.NotTracked : UpdateState.Unknown;
-                    if (item.IsInstalled) LogNearMatches(item, rows);
+                    if (!item.IsInstalled) { item.Update = UpdateState.Unknown; continue; }
+                    // winget may still list the copy as a local entry (ARP\..., MSIX\...) with no source to update from
+                    var local = LocalVersion(item, rows);
+                    if (local != null) item.InstalledVersion = local;
+                    if (item.Package.UpdatesItself)
+                    {
+                        item.Update = UpdateState.SelfUpdating;
+                        Log.Info("  " + item.Package.Name + ": " + (local ?? "installed") +
+                                 " (winget does not track this copy; the app updates itself)");
+                    }
+                    else
+                    {
+                        item.Update = UpdateState.NotTracked;
+                        LogNearMatches(item, rows);
+                    }
                     continue;
                 }
 
@@ -117,8 +135,40 @@ namespace Unboxed
             var dot = id.IndexOf('.');
             var hint = dot > 0 ? id.Substring(0, dot) : (item.Package.DetectName ?? id);
             var near = rows.Where(r => r.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0).Take(3).ToList();
+            if (near.Count == 0 && !string.IsNullOrEmpty(item.Package.DetectName))
+            {
+                hint = item.Package.DetectName;
+                near = rows.Where(r => r.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0).Take(3).ToList();
+            }
             Log.Info("  " + item.Package.Name + ": installed, but winget does not list it as " + id +
                      (near.Count == 0 ? "" : " - rows with '" + hint + "': " + string.Join(" | ", near.Select(r => Regex.Replace(r.Trim(), @"\s{2,}", " ")))));
+        }
+
+        /// <summary>
+        /// The version of a local winget row for this app: Id "ARP\Machine\X86\Google Chrome" or
+        /// "MSIX\KingstonTechnologyCompany.FURYCTRL_2.0.66.0_neutral__..." - no source, so the last column is the version.
+        /// Matched by the name column (starts with the app's detect name) or by the detect name inside the id.
+        /// </summary>
+        public static string LocalVersion(PlanItem item, List<string> rows)
+        {
+            var detect = item.Package.DetectName;
+            if (string.IsNullOrEmpty(detect)) return null;
+            var squashed = detect.Replace(" ", "");
+            foreach (var row in rows)
+            {
+                var at = row.IndexOf(" ARP\\", StringComparison.OrdinalIgnoreCase);
+                if (at < 0) at = row.IndexOf(" MSIX\\", StringComparison.OrdinalIgnoreCase);
+                if (at < 0) continue;
+                var name = row.Substring(0, at).Trim();
+                var rest = row.Substring(at + 1);
+                var byName = name.StartsWith(detect, StringComparison.OrdinalIgnoreCase);
+                var byId = rest.Split(' ')[0].IndexOf(squashed, StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!byName && !byId) continue;
+                var tokens = rest.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                var last = tokens[tokens.Length - 1];
+                if (tokens.Length >= 2 && Regex.IsMatch(last, @"^\d[\w.+\-]*$")) return last;
+            }
+            return null;
         }
 
         /// <summary>Reads one table row if it is the row of the given id; otherwise null.</summary>

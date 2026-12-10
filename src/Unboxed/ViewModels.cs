@@ -140,6 +140,7 @@ namespace Unboxed
                     case UpdateState.Checking: return Item.IsInstalled ? "checking" : "new";
                     case UpdateState.Available: return "update";
                     case UpdateState.UpToDate: return "ok";
+                    case UpdateState.SelfUpdating: return "self";
                 }
                 return Item.IsInstalled ? "installed" : "new";
             }
@@ -155,6 +156,7 @@ namespace Unboxed
                     case "checking": return "Checking";
                     case "update": return "Update available";
                     case "ok": return "Up to date";
+                    case "self": return "Updates itself";
                     case "installed": return "Installed";
                     default: return "Not installed";
                 }

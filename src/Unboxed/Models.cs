@@ -46,6 +46,12 @@ namespace Unboxed
         /// </summary>
         [DataMember(Name = "lockFolders")] public List<string> LockFolders { get; set; }
 
+        /// <summary>
+        /// The app keeps itself up to date (own updater or the Microsoft Store). When winget cannot track the installed
+        /// copy, Unboxed shows "Updates itself" instead of a plain "Installed" and does not offer a winget update.
+        /// </summary>
+        [DataMember(Name = "updatesItself")] public bool UpdatesItself { get; set; }
+
         public string SourceLabel
         {
             get
@@ -160,7 +166,8 @@ namespace Unboxed
         Checking,
         UpToDate,
         Available,
-        NotTracked   // installed, but winget does not know it (vendor installer, own updater)
+        NotTracked,  // installed, but winget does not know it (vendor installer, own updater)
+        SelfUpdating // installed, winget does not track it, and the app updates itself
     }
 
     public class PlanItem
@@ -192,7 +199,7 @@ namespace Unboxed
             {
                 if (Update == UpdateState.Available) return true;
                 if (Update == UpdateState.Checking) return !IsInstalled && Recommended;
-                if (IsInstalled && (Update == UpdateState.UpToDate || Update == UpdateState.NotTracked)) return false;
+                if (IsInstalled && (Update == UpdateState.UpToDate || Update == UpdateState.NotTracked || Update == UpdateState.SelfUpdating)) return false;
                 return PreSelect;
             }
         }
