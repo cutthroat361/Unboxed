@@ -1,0 +1,14 @@
+overview-dark
+overview-light
+overview-narrow
+updating-dark
+updating-light
+done-dark
+confirm-close-light
+apps-dark
+settings-dark
+app-update-light
+activity-light
+scanning-dark
+readme-dark
+readme-light
