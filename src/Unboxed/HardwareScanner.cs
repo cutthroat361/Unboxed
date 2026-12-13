@@ -21,7 +21,7 @@ namespace Unboxed
         private static readonly Regex GenericName = new Regex(
             @"HID-compliant|USB Input Device|USB Composite Device|HID Keyboard Device|^USB Root|Hub\b|^Generic|^Standard|" +
             @"^HID |Bluetooth Low Energy GATT|Bluetooth LE Generic|Consumer Control|System Controller|Vendor-defined|" +
-            @"^USB Audio Device$|^USB Device$|^Unknown|^Device Identification Service$",
+            @"^USB Audio Device$|^USB Device$|^Unknown|^Device Identification Service$|^USB Audio$",
             RegexOptions.IgnoreCase);
 
         // Bluetooth adds the profile to the name: "HK Onyx Studio 7 Avrcp Transport", "... Hands-Free AG".

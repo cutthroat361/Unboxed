@@ -41,12 +41,18 @@ namespace Unboxed
         }
 
         private static readonly Regex JunkName = new Regex(
-            @"^(System Product Name|System manufacturer|System Version|To Be Filled By O\.?E\.?M\.?|Default string|Not Applicable|" +
+            @"^(System Product Name|System manufacturer|System Version|To Be Filled By O\.?E\.?M\.?.*|Default string|Not Applicable|" +
             @"None|O\.?E\.?M\.?|Type1ProductConfigId|All Series|Unknown|Undefined|Base Board Product Name)$", I);
 
         public static bool IsJunk(string s)
         {
             return string.IsNullOrWhiteSpace(s) || JunkName.IsMatch(s.Trim());
+        }
+
+        /// <summary>"MAG B650 TOMAHAWK WIFI (MS-7D75)" -> "MAG B650 TOMAHAWK WIFI".</summary>
+        public static string BoardName(SystemProfile sys)
+        {
+            return Regex.Replace(sys.BoardProduct ?? "", @"\s*\([A-Z]{1,4}-[0-9A-Z]{3,6}\)\s*$", "", I).Trim();
         }
 
         /// <summary>What to call this PC: the maker's model, or the motherboard for self-built PCs.</summary>
@@ -55,14 +61,14 @@ namespace Unboxed
             // self-built PCs: Windows reports "B650 MB B650 AORUS ELITE AX ICE" - the board name says it better
             if (!sys.IsLaptop && !IsJunk(sys.BoardProduct) &&
                 (sys.Model ?? "").IndexOf(sys.BoardProduct, StringComparison.OrdinalIgnoreCase) >= 0)
-                return (Brand(sys.BoardManufacturer) + " " + sys.BoardProduct).Trim();
+                return (Brand(sys.BoardManufacturer) + " " + BoardName(sys)).Trim();
             if (!IsJunk(sys.Model) && !IsJunk(sys.Manufacturer) && !Regex.IsMatch(sys.Model, @"^\s*$"))
             {
                 var brand = Brand(sys.Manufacturer);
                 return sys.Model.StartsWith(brand, StringComparison.OrdinalIgnoreCase) ? sys.Model : brand + " " + sys.Model;
             }
             if (!IsJunk(sys.BoardProduct))
-                return (Brand(sys.BoardManufacturer) + " " + sys.BoardProduct).Trim();
+                return (Brand(sys.BoardManufacturer) + " " + BoardName(sys)).Trim();
             return "This PC";
         }
 
@@ -124,6 +130,8 @@ namespace Unboxed
             if (part.StartsWith("HMA") || part.StartsWith("HMT") || part.StartsWith("HMC") || part.StartsWith("HMCG")) return "SK hynix";
             if (part.StartsWith("MTA") || part.StartsWith("MT5") || part.StartsWith("MT4")) return "Micron";
             if (part.StartsWith("AX4") || part.StartsWith("AX5") || part.StartsWith("AD4") || part.StartsWith("AD5")) return "ADATA";
+            if (part.StartsWith("IR-")) return "GOODRAM IRDM";
+            if (Regex.IsMatch(part, @"^GR\d")) return "GOODRAM";
             var b = Brand(m.Manufacturer);
             if (b.Length == 0 || Regex.IsMatch(b, @"^[0-9A-F]{4,}$|^Unknown|^Undefined|^Manufacturer", I)) return "";
             return b;
@@ -194,8 +202,10 @@ namespace Unboxed
         {
             string byVid;
             VendorIds.TryGetValue(dev.Vid ?? "", out byVid);
-            if (byVid != null && !ChipVendors.Contains(byVid)) return byVid;
             var name = dev.Name ?? "";
+            if (byVid == "Apple" && !Regex.IsMatch(name, @"Apple|Magic|AirPods|Beats|iPhone|iPad", I))
+                byVid = null; // e.g. Varmilo keyboards in Mac mode report 05AC
+            if (byVid != null && !ChipVendors.Contains(byVid)) return byVid;
             foreach (var b in NameBrands)
                 if (Regex.IsMatch(name, @"^" + Regex.Escape(b) + @"\b", I))
                     return b == "HK" || b == "Harman" ? "Harman Kardon" : b == "ROG" ? "ASUS" : b == "Galaxy" ? "Samsung" : b == "AirPods" ? "Apple" : b;
@@ -411,7 +421,7 @@ namespace Unboxed
                 {
                     cards.Add(new DeviceVM
                     {
-                        Name = sys.BoardProduct,
+                        Name = BoardName(sys),
                         Kind = "Motherboard · " + boardMaker,
                         Icon = Icons.Get("Board"),
                         Brand = BrandColor(boardMaker),
